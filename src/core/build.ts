@@ -1,5 +1,14 @@
-import type { DockerClient, Labels } from "../adapters/interfaces";
-import type { App, Release, Store } from "../store/interface";
+import {
+  type DockerClient,
+  DockerError,
+  type Labels,
+} from "../adapters/interfaces";
+import {
+  type App,
+  type Release,
+  ReleaseGoneError,
+  type Store,
+} from "../store/interface";
 import { availableHost, previewHost, productionBranch } from "./previews";
 import { nextReleaseNumber } from "./releases";
 import { branchSlug } from "./validation";
@@ -99,7 +108,9 @@ export async function buildRelease(
   } catch (error) {
     try {
       store.failRelease(release.id);
-    } catch {}
+    } catch (failure) {
+      if (!(failure instanceof ReleaseGoneError)) throw failure;
+    }
     await logFailure(error instanceof Error ? error.message : String(error))
       .then(() => {
         if (error instanceof Object) loggedErrors.add(error);
@@ -121,7 +132,15 @@ export async function removeReleaseImages(
   for (const image of images) {
     try {
       await docker.removeImage(image);
-    } catch {}
+    } catch (error) {
+      if (!(error instanceof DockerError && error.status === 404))
+        console.error(
+          `cleanup: could not remove ${image}: ${error instanceof Error ? error.message : String(error)}`.replace(
+            /[\r\n]+/g,
+            " ",
+          ),
+        );
+    }
   }
 }
 

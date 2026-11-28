@@ -14,7 +14,12 @@ import { productionBranch, releaseHost } from "../core/previews";
 import { prune } from "../core/retention";
 import { branchSlug } from "../core/validation";
 import { privatePath } from "../data";
-import type { App, Release, Store } from "../store/interface";
+import {
+  type App,
+  type Release,
+  ReleaseGoneError,
+  type Store,
+} from "../store/interface";
 import { checkout, gitRefs, requireDockerfile } from "./repository";
 
 export { parseRefs } from "./refs";
@@ -196,7 +201,9 @@ async function receiveLocked(
         continue;
       try {
         store.failRelease(release.id);
-      } catch {}
+      } catch (failure) {
+        if (!(failure instanceof ReleaseGoneError)) throw failure;
+      }
       await removeReleaseImages(docker, app, release);
     }
     throw error;

@@ -173,3 +173,22 @@ test("rollback uses image existence, allows shared pruned tags twice, and refuse
     "500 unavailable",
   );
 });
+
+test("rollback listing surfaces Docker failures but skips missing images", async () => {
+  const { eligibleReleases } = await import("../../src/web/actions");
+  const { store, app, release, docker } = fixture();
+  const old = release();
+  old.status = "stopped";
+  const live = release();
+  live.status = "live";
+  docker.imagePorts = async () => {
+    throw new DockerError("GET", "/images/x/json", 404, "missing");
+  };
+  expect(await eligibleReleases(store, docker, app)).toEqual([]);
+  docker.imagePorts = async () => {
+    throw new Error("cannot reach Docker at /var/run/docker.sock");
+  };
+  await expect(eligibleReleases(store, docker, app)).rejects.toThrow(
+    "cannot reach Docker",
+  );
+});

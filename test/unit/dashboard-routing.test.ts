@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { FakeCaddy } from "../../src/adapters/fakes/caddy";
 import { FakeDocker } from "../../src/adapters/fakes/docker";
 import { FakeStore } from "../../src/adapters/fakes/store";
+import { DockerError } from "../../src/adapters/interfaces";
 import { reserveRelease } from "../../src/core/build";
 import { caddyConfig } from "../../src/core/caddy-config";
 import { reconcile } from "../../src/core/reconcile";
@@ -65,7 +66,7 @@ test("rollback choices use the configured main branch, require live and exclude 
     (await eligibleReleases(store, docker, app)).map((row) => row.id),
   ).toEqual([older.id]);
   docker.imagePorts = async () => {
-    throw new Error("404");
+    throw new DockerError("GET", "/images/x/json", 404, "missing");
   };
   expect(await eligibleReleases(store, docker, app)).toEqual([]);
 });

@@ -486,3 +486,29 @@ test("tag-only pushes explain nothing built and main deletes are refused", async
     stderr.mockRestore();
   }
 });
+
+test("a failRelease error other than a vanished row surfaces from a failed build", async () => {
+  const store = new FakeStore(),
+    docker = new FakeDocker();
+  const app = store.createApp("hello", "hello.test", "/");
+  const row = reserveRelease(store, app, "main", sha);
+  store.failRelease = () => {
+    throw new Error("database is locked");
+  };
+  const run = () =>
+    buildRelease(
+      store,
+      docker,
+      row,
+      app,
+      async () => {
+        throw new Error("checkout failed");
+      },
+      async () => {},
+      new AbortController().signal,
+    );
+  await expect(run()).rejects.toThrow("database is locked");
+  store.failRelease = FakeStore.prototype.failRelease.bind(store);
+  store.rows.length = 0;
+  await expect(run()).rejects.toThrow("checkout failed");
+});
