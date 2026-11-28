@@ -4,6 +4,7 @@ import { SqliteAppLocks } from "../adapters/app-lock";
 import type { CaddyAdmin, DockerClient } from "../adapters/interfaces";
 import {
   buildRelease,
+  markFailed,
   removeReleaseImages,
   reserveRelease,
 } from "../core/build";
@@ -14,12 +15,7 @@ import { productionBranch, releaseHost } from "../core/previews";
 import { prune } from "../core/retention";
 import { branchSlug } from "../core/validation";
 import { privatePath } from "../data";
-import {
-  type App,
-  type Release,
-  ReleaseGoneError,
-  type Store,
-} from "../store/interface";
+import type { App, Release, Store } from "../store/interface";
 import { checkout, gitRefs, requireDockerfile } from "./repository";
 
 export { parseRefs } from "./refs";
@@ -199,11 +195,7 @@ async function receiveLocked(
         "live"
       )
         continue;
-      try {
-        store.failRelease(release.id);
-      } catch (failure) {
-        if (!(failure instanceof ReleaseGoneError)) throw failure;
-      }
+      markFailed(store, release);
       await removeReleaseImages(docker, app, release);
     }
     throw error;

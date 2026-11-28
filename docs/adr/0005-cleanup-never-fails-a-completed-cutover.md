@@ -13,9 +13,12 @@ What follows from it:
   remaining images. Dependent images are retried only while the full labelled listing keeps
   shrinking, which bounds the loop without needing Docker's parent graph.
 - Retention keeps failed releases' logs but still makes their one image-cleanup attempt.
-- Only the expected absence is ignored: `DockerError` 404 for images, `ReleaseGoneError` for a vanished
-  release row. Other image-cleanup failures are logged to stderr and the loop continues; any other
-  `failRelease` error surfaces.
+- Only the expected absence is ignored silently: `DockerError` 404 for images, `ReleaseGoneError`
+  for a vanished release row. Other image-cleanup and `failRelease` errors are logged to stderr and
+  cleanup continues, so the push still reports the original build error; a row left `building`
+  is repaired by reconcile when serve next starts.
+- The dashboard app page renders without rollback choices when Docker cannot be reached; a
+  rollback request then answers 503 instead of failing the whole page.
 - A preview sweep failure never skips supervised-child cleanup on shutdown.
 
 Where: `src/core/build.ts`, `src/core/health.ts`, `src/core/retention.ts`,

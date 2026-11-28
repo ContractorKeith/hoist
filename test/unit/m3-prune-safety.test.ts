@@ -3,7 +3,7 @@ import { FakeCaddy } from "../../src/adapters/fakes/caddy";
 import { FakeDocker } from "../../src/adapters/fakes/docker";
 import { FakeStore } from "../../src/adapters/fakes/store";
 import { DockerError } from "../../src/adapters/interfaces";
-import { reserveRelease } from "../../src/core/build";
+import { removeReleaseImages, reserveRelease } from "../../src/core/build";
 import { cutover } from "../../src/core/cutover";
 import { prune } from "../../src/core/retention";
 
@@ -194,4 +194,30 @@ test("retention treats a fake 404 removal as gone and a 500 as a failure", async
     stderr.mockRestore();
   }
   expect(lines.some((line) => line.includes("500 boom"))).toBe(true);
+});
+
+test("release image cleanup ignores a 404, logs other failures and keeps going", async () => {
+  const store = new FakeStore(),
+    docker = new FakeDocker();
+  const app = store.createApp("hello", "hello.test", "/");
+  const row = reserveRelease(store, app, "main", "a".repeat(40));
+  docker.listImages = async () => ["gone", "broken", "ok"];
+  const removed: string[] = [];
+  docker.removeImage = async (image) => {
+    if (image === "gone")
+      throw new DockerError("DELETE", "/images/gone", 404, "");
+    if (image === "broken")
+      throw new DockerError("DELETE", "/images/broken", 500, "boom");
+    removed.push(image);
+  };
+  const stderr = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    await removeReleaseImages(docker, app, row);
+    expect(removed).toEqual(["ok"]);
+    expect(stderr.mock.calls.map((call) => String(call[0]))).toEqual([
+      "cleanup: could not remove broken: Docker DELETE /images/broken: 500 boom",
+    ]);
+  } finally {
+    stderr.mockRestore();
+  }
 });
