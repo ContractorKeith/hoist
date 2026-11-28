@@ -17,3 +17,10 @@ dependencies. These choices keep it deterministic:
 
 Where: `test/e2e/browser-cdp.ts`, `test/e2e/dashboard-browser.ts`, `test/e2e/previews.test.ts`,
 `test/e2e/push.test.ts`, `test/e2e/cutover.test.ts`, `test/unit/dashboard-auth.test.ts`.
+
+Chromium launch diagnostics: Chromium stderr is piped and its last 50 lines (16 KiB) are appended
+to the error when `DevToolsActivePort` never appears or Chromium exits early. CI runners
+occasionally never wrote that file within 30 s, so a launch gets one retry: SIGTERM, then SIGKILL
+after 2 s, remove the profile, start again with a fresh one. A second failure fails the check. The
+profile is removed on every path. The flags `--no-first-run`, `--no-default-browser-check`,
+`--disable-gpu` and `--disable-background-networking` keep launches stable on CI.
