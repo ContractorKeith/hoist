@@ -47,6 +47,7 @@ export const publicVerbs = verbs.filter(
   (verb) =>
     !["serve", "ssh-dispatch", "git-hook"].includes(verb.split(" ")[0] ?? ""),
 );
+const sshVerbs = new Set(publicVerbs.map((verb) => verb.split(" ")[0]));
 export const usage = (entries = verbs) =>
   `Usage: hoist <verb>\n${entries.map((verb) => `  ${verb}`).join("\n")}`;
 
@@ -60,7 +61,6 @@ const commands: Record<
     args: string[],
   ) => number | void | Promise<number> | Promise<void>
 > = {
-  doctor: (_root, _store, args) => doctor(args),
   "config:set": (_root, store, args) => configCommand(store, args),
   "config:unset": (_root, store, args) => configCommand(store, args),
   "config:list": (_root, store, args) => configCommand(store, args),
@@ -102,9 +102,8 @@ export async function run(args: string[]): Promise<number> {
           return 0;
         }
         if (
-          (!Object.hasOwn(commands, verb ?? "") && verb !== "version") ||
-          (["--help", "version"].includes(verb ?? "") &&
-            command.args.length !== 1)
+          !sshVerbs.has(verb) ||
+          (verb === "version" && command.args.length !== 1)
         )
           throw new Error(usage(publicVerbs));
         return run(command.args);
