@@ -26,7 +26,6 @@ if (args.length === 1 && args[0] === "--help") {
   );
   process.exitCode = 1;
 } else {
-  // OpenSSH joins remote argv with spaces; quote for the server's tokenizer.
   const quote = (value) => `'${value.replace(/'/g, `'"'"'`)}'`;
   const child = spawn(
     "ssh",

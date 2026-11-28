@@ -1,4 +1,3 @@
-// Restart repair runs beside the supervisor, with bounded attempts and cancellable backoff.
 export async function retryReconcile(
   run: (signal: AbortSignal) => Promise<string[]>,
   signal: AbortSignal,

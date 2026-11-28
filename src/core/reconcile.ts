@@ -73,7 +73,6 @@ export async function reconcile(
               record(`${app.name} release ${release.id}`, error);
             }
           }
-          // Update only this app, while its lease excludes a concurrent cutover.
           const routes = new Map<string, string>();
           for (const release of store
             .releases(app.id)
@@ -152,7 +151,6 @@ export async function reconcile(
     }
   }
   if (signal?.aborted) return errors;
-  // Unknown apps may belong to an in-flight push; a live lease protects them.
   try {
     for (const container of await docker.listContainers({})) {
       if (signal?.aborted) break;

@@ -53,7 +53,6 @@ export function requirePreview(store: Store, app: App, branch: string): void {
     throw new Error(`no preview ${branch} for ${app.name}`);
 }
 
-// Caller holds the app lease for the entire teardown.
 export async function destroyPreview(
   root: string,
   store: Store,
@@ -105,7 +104,6 @@ export async function destroyPreview(
 
 export { previewTTL, sweepPreviews } from "./preview-sweep";
 
-// Check the global routing namespace before reserving app or preview hosts.
 export function availableHost(
   store: Store,
   host: string,

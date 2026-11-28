@@ -1,7 +1,6 @@
 import type { CaddyAdmin, CaddyConfig } from "./interfaces";
 import * as validate from "./validation";
 
-// The full config must contain an HTTP server named "hoist" with a routes array.
 export class Caddy implements CaddyAdmin {
   private readonly base: string;
   private readonly routesPath = "/config/apps/http/servers/hoist/routes";

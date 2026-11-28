@@ -69,7 +69,6 @@ export async function decryptConfig(
   );
 }
 
-// Check current and historical values before introducing any new ciphertext.
 export async function validateConfigKey(store: Store): Promise<CryptoKey> {
   const key = await store.secretKey(true);
   for (const app of store.apps()) {

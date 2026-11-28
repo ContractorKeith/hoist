@@ -172,7 +172,6 @@ test("sweep rechecks under lease, removes all preview resources, leaves fresh an
     await expect(
       destroyPreview(root, store, docker, caddy, app, "main"),
     ).rejects.toThrow("main branch");
-    // Missing preview containers are recovered at their own host.
     const fresh = store.releases(app.id).find((r) => r.branch === "fresh");
     if (!fresh?.container_id) throw new Error("missing fresh");
     await docker.removeContainer(fresh.container_id);

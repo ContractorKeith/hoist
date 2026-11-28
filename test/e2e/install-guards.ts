@@ -102,7 +102,6 @@ export async function downloadGuards(
   expect((await inside("sha256sum", "/usr/local/bin/hoist")).stdout).toBe(
     before,
   );
-  // Installer pins override self-attesting metadata, including a corrupt checksums.txt.
   await inside(
     "sh",
     "-c",

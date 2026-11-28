@@ -1,4 +1,3 @@
-// Embedded SQL travels with the compiled executable. Append migrations, never edit applied ones.
 export const migrations = [
   `CREATE TABLE apps (
     id INTEGER PRIMARY KEY,

@@ -183,10 +183,8 @@ scenario(
           { contextDir: root, tag, labels },
           AbortSignal.timeout(30000),
         );
-      // Warm Bun's HTTP machinery before measuring persistent connections.
       await (await build()).cancel();
       await Bun.sleep(200);
-      // Idle HTTP connections may close too; cleanup must never increase the count.
       const baseline = (await readdir("/proc/self/fd")).length;
       for (let i = 0; i < 5; i++) await (await build()).cancel();
       await eventually(async () => {

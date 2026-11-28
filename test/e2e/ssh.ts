@@ -192,7 +192,6 @@ async function startSSH(executable?: string) {
       config,
       `Port ${sshPort}\nListenAddress 127.0.0.1\nHostKey ${root}/host\nAuthorizedKeysFile ${root}/authorized_keys\nPidFile none\nUsePAM no\nStrictModes no\nPermitUserEnvironment no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPubkeyAuthentication yes\nLogLevel VERBOSE\n`,
     );
-    // Leases stay held throughout setup and are released immediately before spawning.
     await lease.release();
     leaseReleased = true;
     sshd = Bun.spawn(["/usr/sbin/sshd", "-D", "-e", "-f", config], {

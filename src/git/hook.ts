@@ -134,7 +134,6 @@ async function receiveLocked(
         }
       }
     }
-    // Finish the branch build before entering the cutover phase.
     for (const release of reserved) {
       const built = store.releases(app.id).find((row) => row.id === release.id);
       const ref = refs.find((row) => row.branch === release.branch);
@@ -197,9 +196,7 @@ async function receiveLocked(
         continue;
       try {
         store.failRelease(release.id);
-      } catch {
-        /* Still remove images if the row vanished. */
-      }
+      } catch {}
       await removeReleaseImages(docker, app, release);
     }
     throw error;

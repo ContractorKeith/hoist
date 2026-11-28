@@ -18,7 +18,6 @@ export function releaseLogPath(
   return join(root, "releases", app, slug, release, "build.log");
 }
 
-// Refuse symlinks inside HOIST_DIR without creating a missing log file.
 export async function checkLogPath(root: string, path: string): Promise<void> {
   let current = root;
   for (const part of relative(root, path).split("/")) {
@@ -33,7 +32,6 @@ export async function checkLogPath(root: string, path: string): Promise<void> {
   }
 }
 
-// The prune caller must hold the app lease, keeping the live check and removal serialized.
 export async function removeReleaseLogs(
   root: string,
   app: string,
@@ -69,7 +67,6 @@ export type LiveLogOptions = {
   follow: boolean;
 };
 
-// Only cancellation errors caused by our signal may be suppressed.
 function cancelled(error: unknown, reason: unknown): boolean {
   if (error === reason) return true;
   if (error instanceof DOMException && error.name === "AbortError") return true;
@@ -80,7 +77,6 @@ function cancelled(error: unknown, reason: unknown): boolean {
   );
 }
 
-// Reattach when recovery changes a container; replacement releases end the session.
 export async function liveLogs(
   store: Store,
   docker: DockerClient,

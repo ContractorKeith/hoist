@@ -47,7 +47,6 @@ export function scheduleSweep(
   };
 }
 
-// Sweep failures must never skip supervised-child cleanup.
 export async function finishSupervisor(
   cancelSweep: () => Promise<void> | undefined,
   stop: () => Promise<void>,

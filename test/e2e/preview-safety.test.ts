@@ -21,7 +21,6 @@ scenario(
         command(["git", ...args], { cwd: h.source, env: h.pushEnv });
       const app = h.store.app(appName);
       if (!app) throw new Error("missing app");
-      // Use the already-configured remote's URL so this also exercises forced SSH dispatch.
       const helloRemote = (
         await runGit("remote", "get-url", "hoist")
       ).stdout.trim();
@@ -37,7 +36,6 @@ scenario(
         ).toBe("hello from hoist\n");
       };
       await eventually(checkB);
-      // Install a Git-only branch without ever reserving a Hoist preview.
       const sha = (await runGit("rev-parse", "HEAD")).stdout.trim();
       const repo = join(h.data, `repos/${appName}.git`);
       expect(

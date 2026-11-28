@@ -75,7 +75,6 @@ export class SqliteAppLocks implements AppLocks {
             if (released) return;
             released = true;
             clearInterval(heartbeat);
-            // Failed startup must retain an unreaped child's PID for the next owner.
             if (name === "serve" && this.store.lock(name)?.child_pid) return;
             this.store.releaseLock(name, this.pid, acquiredAt);
           },

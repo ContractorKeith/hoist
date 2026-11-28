@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "biome check .",
+    "lint": "biome check . && bun scripts/comments.ts",
+    "comments": "bun scripts/comments.ts",
     "test": "bun test",
     "test:e2e": "HOIST_E2E=1 bun test test/e2e",
     "build": "bun scripts/pins.ts --write --build",

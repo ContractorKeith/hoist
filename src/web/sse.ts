@@ -27,7 +27,6 @@ export function logStream(
       ),
     );
   };
-  // Readable cancellation rejects writes; abort Docker immediately even while it is idle.
   void writer.closed.catch(abort);
   const timer = setInterval(() => {
     if (!valid()) abort();

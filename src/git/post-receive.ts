@@ -9,7 +9,6 @@ import type { App, Store } from "../store/interface";
 import { parseRefs } from "./refs";
 import { gitRefs } from "./repository";
 
-// Git has committed ref updates before invoking this hook.
 export async function receiveDeleted(
   root: string,
   store: Store,

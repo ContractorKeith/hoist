@@ -2,8 +2,6 @@ import { chmod, mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-// Official v2.11.7 Linux archives and the caddy binaries extracted from them.
-// Source: https://github.com/caddyserver/caddy/releases/tag/v2.11.7
 export const caddyRelease = {
   version: "2.11.7",
   linux: {

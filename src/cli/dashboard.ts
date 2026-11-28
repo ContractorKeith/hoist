@@ -11,7 +11,6 @@ export async function dashboardPassword(
   if (args.length !== 1) throw new Error("Usage: hoist dashboard:set-password");
   let password: string;
   if (process.stdin.isTTY) {
-    // Mute echoed input while readline retains editing and signal handling.
     const output = new (await import("node:stream")).Writable({
       write(_chunk, _encoding, done) {
         done();
@@ -35,7 +34,6 @@ export async function dashboardPassword(
   }
   if (!password || password.length > 1024 || /[\r\n\0]/.test(password))
     throw new Error("Password must be 1–1024 characters on one line");
-  // One immediate transaction changes the hash/version and revokes every session.
   new DashboardStore(store.db).savePassword(await hashPassword(password));
   console.log("Dashboard password saved");
 }

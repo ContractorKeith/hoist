@@ -40,7 +40,6 @@ scenario(
         );
         const live = h.store.releases(app.id).find((r) => r.status === "live");
         if (!live) throw new Error("Missing release");
-        // This test owns the simulated foreign container; hoist must leave it alone.
         foreign = await h.docker.createContainer({
           image: live.image,
           labels: { "hoist.test": h.appName },

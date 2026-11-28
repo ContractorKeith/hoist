@@ -54,7 +54,6 @@ if (!process.argv.includes("--write") && !process.argv.includes("--check")) {
 }
 
 if (process.argv.includes("--build")) {
-  // Arch's native Bun links system ICU; use the official portable runtime instead.
   const target =
     process.arch === "x64" ? "bun-linux-x64-baseline" : "bun-linux-arm64";
   const child = Bun.spawn(

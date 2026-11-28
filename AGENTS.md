@@ -24,7 +24,8 @@ public ACME, systemd upgrade/reboot and idle-VM preview teardown timing.
 ```bash
 bun install
 bun run typecheck          # tsc --noEmit
-bun run lint               # biome check .
+bun run lint               # biome check . + comment ratchet
+bun run comments --update  # lower the comment baseline after deleting comments
 bun run test               # bun test (unit; no Docker)
 bun run test:e2e           # HOIST_E2E=1 bun test test/e2e (real Docker + Caddy)
 bun run build              # generate contract artifacts and compile dist/hoist
@@ -38,7 +39,7 @@ Bare `bun test` skips the e2e scenario; `bun run test:e2e` enables it with `HOIS
 - `docs/PLAN.md` — problem, feature matrix, architecture, data model, CLI contract,
   milestones, testing, acceptance.
 - `CONTEXT.md` — glossary. Use its words in code, issues and PRs.
-- `docs/adr/` — SSH is the only control plane; Bun single-file executable.
+- `docs/adr/` — design decisions (0001–0010). Code carries no comments; the why lives here.
 - Session logs: `~/Projects/worklog/projects/hoist.md` (not in this repo).
 
 ## Conventions & Gotchas
@@ -100,6 +101,10 @@ Bare `bun test` skips the e2e scenario; `bun run test:e2e` enables it with `HOIS
 - Legacy app/preview collisions with the dashboard host are suppressed in boot config and reconcile, including recovery; cutover refuses that host. Dashboard routing wins over release IDs.
 - Dashboard forms are streamed through a 16 KiB limit owned by the handler, so fixed/chunked oversized bodies get a secured HTML 413 without an expected-error stack trace.
 - Dashboard is read-mostly: rollback and restart are its only actions. Everything else is CLI.
+- No code comments. `scripts/comments.ts` (in `bun run lint`) fails when a file gains a comment
+  over `scripts/comment-baseline.json`, and when one is removed without lowering the baseline.
+  Directives (`biome-ignore`, `@ts-`, `shellcheck`, `#!`, `# BEGIN/END` generated markers) are
+  exempt. Record decisions as ADRs; use the `delete-comment` skill to sweep.
 - Tooling is Bun, `tsc --noEmit`, Biome. No ESLint, Prettier, Vitest, or ORM.
 - One milestone = one issue = one branch = one PR = one T3 thread in its own worktree. M0 lands
   alone; M3–M5 may run in parallel after M2; M6 after them; M7 last.

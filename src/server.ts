@@ -115,7 +115,6 @@ export async function serve(): Promise<void> {
     let boot = true;
     let fastExits = 0;
     while (!stopping) {
-      // Rebuild from the store on each restart; never replay a stale file after cutover.
       const routes = await bootRoutes(store, docker, dashboard, console.error);
       await Bun.write(
         configPath,
@@ -161,9 +160,7 @@ export async function serve(): Promise<void> {
             ready = true;
             break;
           }
-        } catch {
-          /* Caddy has not bound its admin listener yet. */
-        }
+        } catch {}
         await Bun.sleep(50);
       }
       if (ready && !stopping) {

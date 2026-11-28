@@ -53,7 +53,6 @@ export function wasBuildErrorLogged(error: unknown): boolean {
   return error instanceof Object && loggedErrors.has(error);
 }
 
-// The hook supplies a confined checkout and durable log sink; core owns release transitions.
 export async function buildRelease(
   store: Store,
   docker: DockerClient,
@@ -100,9 +99,7 @@ export async function buildRelease(
   } catch (error) {
     try {
       store.failRelease(release.id);
-    } catch {
-      /* The app may have been removed. */
-    }
+    } catch {}
     await logFailure(error instanceof Error ? error.message : String(error))
       .then(() => {
         if (error instanceof Object) loggedErrors.add(error);
@@ -113,7 +110,6 @@ export async function buildRelease(
   }
 }
 
-// Cleanup is best-effort; one Docker error must not hide the build error or skip other images.
 export async function removeReleaseImages(
   docker: DockerClient,
   app: App,
@@ -125,13 +121,10 @@ export async function removeReleaseImages(
   for (const image of images) {
     try {
       await docker.removeImage(image);
-    } catch {
-      /* Keep cleaning the remaining images. */
-    }
+    } catch {}
   }
 }
 
-// Retry dependent images only while the full labelled listing shrinks.
 export async function removeImages(
   docker: DockerClient,
   labels: Labels,

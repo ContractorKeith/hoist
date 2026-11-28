@@ -21,7 +21,6 @@ import { previewsCommand } from "./previews";
 import { releasesCommand } from "./releases";
 import { volumeRemoveCommand } from "./volumes";
 
-// Public CLI contract, shared with generated client help and README.
 export const verbs = [
   "apps:create <name> [--domain <fqdn>] [--health-path </path>] [--volume </path>]",
   "apps:list [--json]",
@@ -51,7 +50,6 @@ export const publicVerbs = verbs.filter(
 export const usage = (entries = verbs) =>
   `Usage: hoist <verb>\n${entries.map((verb) => `  ${verb}`).join("\n")}`;
 
-// Compare recreation against process start, before delay or lease acquisition.
 const hookStartedAt = performance.timeOrigin;
 
 const commands: Record<
@@ -62,7 +60,6 @@ const commands: Record<
     args: string[],
   ) => number | void | Promise<number> | Promise<void>
 > = {
-  // Doctor is here only for the ssh-dispatch allowlist; direct calls run above store setup.
   doctor: (_root, _store, args) => doctor(args),
   "config:set": (_root, store, args) => configCommand(store, args),
   "config:unset": (_root, store, args) => configCommand(store, args),
@@ -208,7 +205,6 @@ export async function run(args: string[]): Promise<number> {
 
 if (import.meta.main) {
   const code = await run(Bun.argv.slice(2));
-  // A blocked native stdout write can outlive the command's completed cleanup.
   if (code === 130 || code === 143) process.exit(code);
   process.exitCode = code;
 }

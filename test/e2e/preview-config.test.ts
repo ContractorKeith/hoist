@@ -115,7 +115,6 @@ scenario(
         await stat(join(h.data, `releases/${appName}/stable/v4/build.log`)),
       ).toBeDefined();
 
-      // The third preview push prunes only its own v1, preserving stable's chain.
       for (let index = 0; index < 2; index++) {
         await writeFile(join(h.source, "revision.txt"), `${index}\n`);
         await h.commit();

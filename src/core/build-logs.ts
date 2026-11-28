@@ -1,4 +1,3 @@
-// Docker's build API emits newline-delimited records; cutover and build failures use text.
 export function buildLogDecoder(write: (chunk: Uint8Array) => Promise<void>) {
   let pending = Buffer.alloc(0);
   const statuses = new Set<string>();
@@ -46,7 +45,6 @@ export function buildLogDecoder(write: (chunk: Uint8Array) => Promise<void>) {
         ),
       );
     }
-    // Auxiliary Docker metadata contains no log text.
   };
   return {
     async write(chunk: Uint8Array) {
@@ -74,7 +72,6 @@ export function buildLogDecoder(write: (chunk: Uint8Array) => Promise<void>) {
   };
 }
 
-// Git sideband truncates at NUL; keep the durable bytes and escape only the pusher copy.
 export function releaseLogSink(
   save: (chunk: Uint8Array) => Promise<unknown>,
   push: (chunk: Uint8Array) => Promise<unknown>,

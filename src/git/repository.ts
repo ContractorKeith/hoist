@@ -60,7 +60,6 @@ export async function createRepo(root: string, name: string): Promise<void> {
 
 const activeStaging = new Set<string>();
 
-// Keep creation and upgrade repair on exactly the same hook template.
 export async function rewriteHooks(
   root: string,
   name: string,
@@ -74,7 +73,6 @@ export async function rewriteHooks(
       false,
       root,
     );
-    // Remove abandoned files, but never unlink another running repair's staging file.
     for (const staged of await readdir(directory)) {
       if (!staged.startsWith(`.${hook}.`) || !staged.endsWith(".next"))
         continue;
@@ -111,7 +109,6 @@ export async function rewriteHooks(
         try {
           await file.writeFile(expected);
         } finally {
-          // Close the writable descriptor before publishing so Git can exec immediately.
           await file.close();
         }
         await rename(next, path);

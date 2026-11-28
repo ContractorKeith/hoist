@@ -48,7 +48,6 @@ export async function keyfile(
       await writeFile(candidate, crypto.getRandomValues(new Uint8Array(32)), {
         mode: 0o600,
       });
-      // Linking publishes the complete key atomically and never replaces a winner.
       await link(candidate, path).catch((error) => {
         if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
       });
@@ -73,7 +72,6 @@ export async function keyfile(
   }
 }
 
-// Explicit safety checks use a fingerprint without re-importing or chmodding the cached key.
 export async function verifyKeyfile(
   root: string,
   key: CryptoKey,

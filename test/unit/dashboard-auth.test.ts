@@ -74,7 +74,6 @@ test("five failures block just that client for fifteen minutes; CSRF is per sess
 test("login refuses missing CSRF, wrong password, and a sixth attempt; success sets secure cookie", async () => {
   const h = await setup();
   try {
-    // Route tests use a cheaper real Argon2id fixture; hashing policy is tested above.
     h.db.savePassword(
       await Bun.password.hash("pw", {
         algorithm: "argon2id",

@@ -192,7 +192,6 @@ export async function recoverLive(
     host,
   );
   store.setReleaseState(release.id, "live", id, "live");
-  // Recovery never stops the old container: it was missing or stopped already.
   if (oldId && oldId !== id && old && owned)
     await docker.removeContainer(oldId);
 }

@@ -1,4 +1,3 @@
-// Minimal DevTools client for the optional Chromium acceptance check; no test dependency.
 export async function connectPage(url: string) {
   const socket = new WebSocket(url);
   await new Promise<void>((resolve, reject) => {

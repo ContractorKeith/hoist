@@ -14,7 +14,6 @@ scenario(
     if (process.platform !== "linux") throw new Error("E2e requires Linux");
     await withHarness(
       async ({ docker, caddy, httpsPort, appPort, labels, tag, ca }) => {
-        // Invalid untrusted values must fail before reaching either daemon.
         await expect(
           caddy.upsertRoute("bad/host", `127.0.0.1:${appPort}`),
         ).rejects.toThrow("host name");
@@ -117,7 +116,6 @@ scenario(
         expect(containerLog).toContain("httpd");
         await docker.stopContainer(id);
         await docker.removeContainer(id);
-        // Only TCP exposures count, and inspection must select the requested binding.
         const mixed = await docker.createContainer({
           image: tag,
           labels,

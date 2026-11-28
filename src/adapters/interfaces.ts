@@ -11,7 +11,6 @@ export interface ContainerSpec {
   image: string;
   labels: Labels;
   port: number;
-  // A loopback-only published port; empty asks Docker to allocate it atomically.
   publishPort: number | "";
   config?: Record<string, string>;
   volume?: { name: string; path: string };
@@ -43,15 +42,11 @@ export interface DockerClient {
     appPort: number;
     labels: Labels;
   } | null>;
-  // Consume the stream to finish the build; stream errors fail the build.
-  // Cancellation or signal abort closes the connection. The caller owns the deadline;
-  // builds have no default timeout.
   buildImage(input: BuildImage, signal: AbortSignal): Promise<LogStream>;
   createContainer(input: ContainerSpec): Promise<string>;
   startContainer(id: string): Promise<void>;
   stopContainer(id: string): Promise<void>;
   removeContainer(id: string): Promise<void>;
-  // Follow streams have no default timeout; the caller owns cancellation/deadlines via signal.
   containerLogs(
     id: string,
     follow?: boolean,

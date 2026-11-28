@@ -42,7 +42,6 @@ scenario(
       const collision = await push("HEAD:refs/heads/feature-x-y");
       expect(collision.code).not.toBe(0);
       expect(collision.output).toContain("Feature/X-Y");
-      // Recovery must not overwrite the bare domain with a preview.
       await h.stopServe();
       const preview = h.store
         .releases(app.id)
@@ -62,7 +61,6 @@ scenario(
       const hookPath = join(h.data, `repos/${appName}.git/hooks/pre-receive`);
       const originalHook = await readFile(hookPath, "utf8");
       try {
-        // Run Hoist's pre-receive, then reject the Git transaction.
         await writeFile(
           hookPath,
           `${originalHook.replace("\nexec ", "\n")}\nexit 1\n`,
@@ -80,7 +78,6 @@ scenario(
       const started = Date.now();
       expect((await push(":feature-x")).code).toBe(0);
       const pushMs = Date.now() - started;
-      // Rows are deleted last, after all preview resources have been removed.
       await eventually(async () => {
         expect(
           h.store.previews(app.id).some((p) => p.branch === "feature-x"),
@@ -90,9 +87,7 @@ scenario(
         ).toBe(false);
       }, 20000);
       const teardownMs = Date.now() - started;
-      // PLAN §10.5 measures 10 s manually on an idle VM; the shared daemon gets 20 s.
       expect(teardownMs).toBeLessThan(20000);
-      // Resource verification queries are outside the teardown deadline.
       await Promise.all([
         command([
           "git",
@@ -115,7 +110,6 @@ scenario(
       const mainDelete = await push(":main");
       expect(mainDelete.code).not.toBe(0);
       expect(mainDelete.output).toContain("main branch");
-      // Changing the main branch also reclassifies existing release chains.
       await h.control("apps:set", appName, "branch=master");
       expect((await push("HEAD:refs/heads/master")).code).toBe(0);
       expect(h.store.app(appName)?.main_branch).toBe("master");

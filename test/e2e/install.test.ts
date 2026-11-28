@@ -115,7 +115,6 @@ test.skipIf(process.env.HOIST_E2E !== "1")(
           )
         ).stdout,
       ).toContain("/usr/local/bin/hoist");
-      // Seed a historical failed release without a build; upgrades must preserve its snapshot.
       await ok([
         "docker",
         "cp",

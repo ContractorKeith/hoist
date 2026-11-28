@@ -50,7 +50,6 @@ test("log removal failures preserve cutover, report once, and keep pruning other
     expect(String(two.status)).toBe("live");
     expect(String(one.status)).toBe("stopped");
     expect(one.pruned_at).toBeUndefined();
-    // Newest stopped row is kept by N=1; the older live row stays protected too.
     expect(later.pruned_at).toBeTruthy();
     expect(newest.pruned_at).toBeUndefined();
     expect(lines).toEqual([
