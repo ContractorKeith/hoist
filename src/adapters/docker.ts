@@ -5,6 +5,7 @@ import type {
   Container,
   ContainerSpec,
   DockerClient,
+  ImageTags,
   Labels,
   LogStream,
 } from "./interfaces";
@@ -73,8 +74,8 @@ export class Docker implements DockerClient {
       method: "DELETE",
     });
   }
-  async ping(): Promise<void> {
-    await this.request("/_ping");
+  async ping(signal?: AbortSignal): Promise<void> {
+    await this.request("/_ping", signal ? { signal } : {});
   }
 
   async buildImage(input: BuildImage, signal: AbortSignal): Promise<LogStream> {
@@ -334,7 +335,10 @@ export class Docker implements DockerClient {
     return response.body;
   }
 
-  async listContainers(labels: Labels): Promise<Container[]> {
+  async listContainers(
+    labels: Labels,
+    signal?: AbortSignal,
+  ): Promise<Container[]> {
     validate.labels(labels);
     const filters = new URLSearchParams({
       all: "true",
@@ -343,7 +347,10 @@ export class Docker implements DockerClient {
       }),
     });
     const rows = (await (
-      await this.request(`/containers/json?${filters}`)
+      await this.request(
+        `/containers/json?${filters}`,
+        signal ? { signal } : {},
+      )
     ).json()) as {
       Id: string;
       Image: string;
@@ -357,7 +364,7 @@ export class Docker implements DockerClient {
       labels: row.Labels,
     }));
   }
-  async listImages(labels: Labels): Promise<string[]> {
+  async listImages(labels: Labels, signal?: AbortSignal): Promise<string[]> {
     validate.labels(labels);
     const filters = new URLSearchParams({
       all: "true",
@@ -366,9 +373,27 @@ export class Docker implements DockerClient {
       }),
     });
     const rows = (await (
-      await this.request(`/images/json?${filters}`)
+      await this.request(`/images/json?${filters}`, signal ? { signal } : {})
     ).json()) as { Id: string }[];
     return rows.map((row) => row.Id);
+  }
+  async listImageTags(
+    filter: { label?: string; reference?: string },
+    signal?: AbortSignal,
+  ): Promise<ImageTags[]> {
+    if (filter.label) validate.labels({ [filter.label]: "" });
+    if (filter.reference)
+      validate.imageName(filter.reference.replaceAll("*", "x"));
+    const filters = new URLSearchParams({
+      filters: JSON.stringify({
+        ...(filter.label && { label: [filter.label] }),
+        ...(filter.reference && { reference: [filter.reference] }),
+      }),
+    });
+    const rows = (await (
+      await this.request(`/images/json?${filters}`, signal ? { signal } : {})
+    ).json()) as { Id: string; RepoTags?: string[] }[];
+    return rows.map((row) => ({ id: row.Id, tags: row.RepoTags ?? [] }));
   }
   async removeImage(image: string): Promise<void> {
     validate.imageName(image);

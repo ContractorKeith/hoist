@@ -3,6 +3,7 @@ import type {
   Container,
   ContainerSpec,
   DockerClient,
+  ImageTags,
   Labels,
   LogStream,
 } from "../interfaces";
@@ -61,8 +62,8 @@ export class FakeDocker implements DockerClient {
       ),
     });
   }
-  async ping(): Promise<void> {
-    this.record("ping");
+  async ping(signal?: AbortSignal): Promise<void> {
+    this.record("ping", signal);
   }
   async buildImage(input: BuildImage, signal: AbortSignal): Promise<LogStream> {
     this.record("buildImage", input, signal);
@@ -102,8 +103,11 @@ export class FakeDocker implements DockerClient {
     this.record("containerLogs", id, follow, signal, tail);
     return new Blob(["hello\n"]).stream();
   }
-  async listContainers(labels: Labels): Promise<Container[]> {
-    this.record("listContainers", labels);
+  async listContainers(
+    labels: Labels,
+    signal?: AbortSignal,
+  ): Promise<Container[]> {
+    this.record("listContainers", labels, signal);
     return structuredClone(
       [...this.containers.values()].filter((item) =>
         Object.entries(labels).every(
@@ -112,13 +116,31 @@ export class FakeDocker implements DockerClient {
       ),
     );
   }
-  async listImages(labels: Labels): Promise<string[]> {
-    this.record("listImages", labels);
+  async listImages(labels: Labels, signal?: AbortSignal): Promise<string[]> {
+    this.record("listImages", labels, signal);
     return [...this.images]
       .filter(([, values]) =>
         Object.entries(labels).every(([key, value]) => values[key] === value),
       )
       .map(([image]) => image);
+  }
+  async listImageTags(
+    filter: { label?: string; reference?: string },
+    signal?: AbortSignal,
+  ): Promise<ImageTags[]> {
+    this.record("listImageTags", filter, signal);
+    const pattern = filter.reference
+      ? new RegExp(
+          `^${filter.reference.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replaceAll("*", ".*")}$`,
+        )
+      : undefined;
+    return [...this.images]
+      .filter(
+        ([tag, values]) =>
+          (!pattern || pattern.test(tag)) &&
+          (!filter.label || Object.hasOwn(values, filter.label)),
+      )
+      .map(([tag]) => ({ id: tag, tags: [tag] }));
   }
   async removeImage(image: string): Promise<void> {
     this.record("removeImage", image);

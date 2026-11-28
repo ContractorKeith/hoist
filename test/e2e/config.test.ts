@@ -1,26 +1,16 @@
 import { expect, test } from "bun:test";
 import { chmod, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { Docker } from "../../src/adapters/docker";
 import { eventually } from "./harness";
 import { command, withSSH } from "./ssh";
 
 async function releaseTags(appName: string): Promise<string[]> {
-  const filters = encodeURIComponent(
-    JSON.stringify({ reference: [`hoist/${appName}:*`] }),
-  );
-  const response = await fetch(
-    `http://localhost/v1.47/images/json?filters=${filters}`,
-    {
-      unix: (process.env.DOCKER_HOST ?? "/var/run/docker.sock").replace(
-        /^unix:\/\//,
-        "",
-      ),
-    },
-  );
-  if (!response.ok) throw new Error(`Image listing failed: ${response.status}`);
-  const rows = (await response.json()) as { RepoTags?: string[] }[];
+  const rows = await new Docker().listImageTags({
+    reference: `hoist/${appName}:*`,
+  });
   return rows
-    .flatMap((row) => row.RepoTags ?? [])
+    .flatMap((row) => row.tags)
     .filter((tag) => tag.startsWith(`hoist/${appName}:`));
 }
 

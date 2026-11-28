@@ -159,40 +159,20 @@ export function doctorChecks(
       );
     },
     "Orphan images": async () => {
-      const groups = await Promise.all(
-        [{ label: ["hoist.app"] }, { reference: ["hoist/*"] }].map(
-          async (filters) => {
-            const response = await request(
-              `http://localhost/v1.47/images/json?filters=${encodeURIComponent(JSON.stringify(filters))}`,
-              {
-                unix: (
-                  process.env.DOCKER_HOST ?? "/var/run/docker.sock"
-                ).replace(/^unix:\/\//, ""),
-                signal: AbortSignal.timeout(5000),
-              },
-            );
-            requireCheck(
-              response.ok,
-              "Restore Docker access to inspect orphan images.",
-            );
-            return (await response.json()) as {
-              Id: string;
-              RepoTags?: string[];
-              Labels?: Record<string, string>;
-            }[];
-          },
-        ),
-      );
+      const signal = AbortSignal.timeout(5000);
+      const groups = await Promise.all([
+        client().listImageTags({ label: "hoist.app" }, signal),
+        client().listImageTags({ reference: "hoist/*" }, signal),
+      ]);
       const images = [
-        ...new Map(groups.flat().map((image) => [image.Id, image])).values(),
+        ...new Map(groups.flat().map((image) => [image.id, image])).values(),
       ];
       const tags = new Set(releases().map((r) => r.image));
       const orphans = images
-        .filter((image) => !image.RepoTags?.some((tag) => tags.has(tag)))
+        .filter((image) => !image.tags.some((tag) => tags.has(tag)))
         .flatMap((image) => {
-          const stale =
-            image.RepoTags?.filter((tag) => tag !== "<none>:<none>") ?? [];
-          return stale.length ? stale : [image.Id];
+          const stale = image.tags.filter((tag) => tag !== "<none>:<none>");
+          return stale.length ? stale : [image.id];
         });
       requireCheck(
         !orphans.length,
