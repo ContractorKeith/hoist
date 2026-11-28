@@ -86,6 +86,29 @@ test("opening a newer schema fails", () => {
   expect(() => new SqliteStore(dir)).toThrow("newer than this hoist");
 });
 
+test("insertNextRelease reserves consecutive numbers per app and branch", () => {
+  const store = open();
+  store.db.run(
+    "INSERT INTO apps (id, name, domain) VALUES (1, 'hello', 'hello.test'), (2, 'other', 'other.test')",
+  );
+  const reserve = (appId: number, branch: string) =>
+    store.insertNextRelease(appId, branch, (number) => ({
+      git_sha: "abc",
+      image: `hoist/hello:v${number}`,
+      config_json: "{}",
+      status: "building",
+    }));
+  expect([reserve(1, "main"), reserve(1, "main")].map((r) => r.number)).toEqual(
+    [1, 2],
+  );
+  expect(reserve(1, "feature").number).toBe(1);
+  expect(reserve(2, "main").number).toBe(1);
+  expect(reserve(1, "main")).toMatchObject({
+    number: 3,
+    image: "hoist/hello:v3",
+  });
+});
+
 test("release numbers are isolated by app and branch; snapshots cannot be changed", () => {
   const store = open();
   store.db.run(

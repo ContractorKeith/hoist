@@ -2,6 +2,7 @@ import type {
   App,
   LockClaim,
   LockRow,
+  NewRelease,
   Preview,
   Release,
   Store,
@@ -130,7 +131,6 @@ export class FakeStore implements Store {
       throw new Error(`lock ${name} ownership changed`);
     row.child_pid = childPid;
   }
-  readonly calls: { appId: number; branch: string }[] = [];
   readonly rows: Release[] = [];
   readonly appRows: App[] = [];
   transaction<T>(action: () => T): T {
@@ -144,8 +144,7 @@ export class FakeStore implements Store {
       throw error;
     }
   }
-  latestReleaseNumber(appId: number, branch: string): number {
-    this.calls.push({ appId, branch });
+  private latestReleaseNumber(appId: number, branch: string): number {
     return Math.max(
       0,
       ...this.releases(appId)
@@ -198,6 +197,21 @@ export class FakeStore implements Store {
     };
     this.rows.push(row);
     return row;
+  }
+  insertNextRelease(
+    appId: number,
+    branch: string,
+    build: (number: number) => NewRelease,
+  ): Release {
+    return this.transaction(() => {
+      const number = this.latestReleaseNumber(appId, branch) + 1;
+      return this.insertRelease({
+        ...build(number),
+        app_id: appId,
+        branch,
+        number,
+      });
+    });
   }
   completeRelease(id: number): void {
     const row = this.rows.find((r) => r.id === id);

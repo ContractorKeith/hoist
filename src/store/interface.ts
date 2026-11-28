@@ -38,6 +38,7 @@ export interface Release {
   pruned_at?: string | null;
   status: "building" | "built" | "failed" | "live" | "stopped";
 }
+export type NewRelease = Omit<Release, "id" | "app_id" | "branch" | "number">;
 export interface Preview {
   app_id: number;
   branch: string;
@@ -80,7 +81,6 @@ export interface Store {
     acquiredAt: string,
     childPid: number | null,
   ): void;
-  latestReleaseNumber(appId: number, branch: string): number;
   transaction<T>(action: () => T): T;
   createApp(name: string, domain: string, healthPath: string): App;
   app(name: string): App | null;
@@ -88,6 +88,11 @@ export interface Store {
   deleteApp(id: number): void;
   releases(appId: number): Release[];
   insertRelease(input: Omit<Release, "id">): Release;
+  insertNextRelease(
+    appId: number,
+    branch: string,
+    build: (number: number) => NewRelease,
+  ): Release;
   completeRelease(id: number): void;
   failRelease(id: number): void;
   setReleaseState(

@@ -334,6 +334,49 @@ test("reservation holds the transaction lock against an interleaved writer", asy
   }
 });
 
+test("insertNextRelease holds its own transaction lock against an interleaved writer", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "hoist-reservation-"));
+  const a = new SqliteStore(dir),
+    b = new SqliteStore(dir);
+  try {
+    b.db.exec("PRAGMA busy_timeout = 0");
+    const app = a.createApp("hello", "hello.test", "/");
+    const latest = a.latestReleaseNumber.bind(a);
+    let blocked = false;
+    a.latestReleaseNumber = (appId, branch) => {
+      const number = latest(appId, branch);
+      try {
+        b.insertRelease({
+          app_id: appId,
+          branch,
+          number: number + 1,
+          git_sha: sha,
+          image: "hoist/hello:competing",
+          config_json: "{}",
+          status: "building",
+        });
+      } catch (error) {
+        expect(String(error)).toContain("locked");
+        blocked = true;
+      }
+      return number;
+    };
+    const reserved = a.insertNextRelease(app.id, "main", () => ({
+      git_sha: sha,
+      image: "hoist/hello:direct",
+      config_json: "{}",
+      status: "built",
+    }));
+    expect(blocked).toBe(true);
+    expect(reserved.number).toBe(1);
+    expect(b.releases(app.id)).toHaveLength(1);
+  } finally {
+    a.close();
+    b.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("repeated SHAs keep distinct immutable image tags across releases and branches", () => {
   const store = new FakeStore();
   const app = store.createApp("hello", "hello.test", "/");

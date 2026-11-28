@@ -4,6 +4,7 @@ import { keyfile, verifyKeyfile } from "../adapters/keyfile";
 import { privatePath } from "../data";
 import {
   type App,
+  type NewRelease,
   type Preview,
   type Release,
   ReleaseGoneError,
@@ -245,6 +246,21 @@ export class SqliteStore extends LockStore implements Store {
       );
     if (!row) throw new Error("Release insert failed");
     return row;
+  }
+  insertNextRelease(
+    appId: number,
+    branch: string,
+    build: (number: number) => NewRelease,
+  ): Release {
+    return this.transaction(() => {
+      const number = this.latestReleaseNumber(appId, branch) + 1;
+      return this.insertRelease({
+        ...build(number),
+        app_id: appId,
+        branch,
+        number,
+      });
+    });
   }
   completeRelease(id: number): void {
     const result = this.db.run(

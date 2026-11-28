@@ -10,7 +10,6 @@ import {
   type Store,
 } from "../store/interface";
 import { availableHost, previewHost, productionBranch } from "./previews";
-import { nextReleaseNumber } from "./releases";
 import { branchSlug } from "./validation";
 
 export function reserveRelease(
@@ -44,16 +43,12 @@ export function reserveRelease(
         last_push_at: new Date().toISOString(),
       });
     }
-    const number = nextReleaseNumber(store, app.id, branch);
-    return store.insertRelease({
-      app_id: app.id,
-      branch,
-      number,
+    return store.insertNextRelease(app.id, branch, (number) => ({
       git_sha: sha,
       image: `hoist/${app.name}:${slug}-v${number}-${sha.slice(0, 12)}`,
       config_json: JSON.stringify(store.config(app.id)),
       status: "building",
-    });
+    }));
   });
 }
 

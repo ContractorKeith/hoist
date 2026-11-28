@@ -92,7 +92,7 @@ the current user on a random high port with its own host key and `authorized_key
 - `Tty: true` on containers is intended (plain log bytes, not multiplex frames); CRLF and
   merged stderr are known and owned by M4.
 - Real adapters have no unit tests by design (PLAN §9); e2e covers them. Core logic is on fakes.
-- `nextReleaseNumber` is a read; `reserveRelease` wraps it and the insert in one transaction.
+- `Store.insertNextRelease` computes the next number and inserts in one transaction; `reserveRelease` and rollback use it.
 - Push image tags are `hoist/<app>:<slug>-v<n>-<sha12>`; restart and rollback rows share earlier image tags.
 - Successful pushes finish `live`; restart and rollback create new numbered releases through the same cutover.
 - The pre-receive hook hard-codes the executable path; M7 `doctor` rewrites it.
