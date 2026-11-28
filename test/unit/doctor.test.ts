@@ -3,6 +3,7 @@ import { chmod, mkdtemp, readFile, rm, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FakeDocker } from "../../src/adapters/fakes/docker";
+import { DockerError } from "../../src/adapters/interfaces";
 import { doctorChecks, runChecks } from "../../src/cli/doctor";
 import { createRepo, executableCommand } from "../../src/git/repository";
 import { DashboardStore } from "../../src/store/dashboard";
@@ -44,19 +45,66 @@ describe("doctor", () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+  test("orphan image check reports a stalled Docker listing as a failed check", async () => {
+    const root = await mkdtemp(join(tmpdir(), "doctor-"));
+    const store = new SqliteStore(root);
+    const docker = new FakeDocker();
+    let received: AbortSignal | undefined;
+    docker.listImageTags = (_filter, signal) => {
+      received = signal;
+      return new Promise((_, reject) => {
+        if (signal?.aborted) reject(signal.reason);
+        signal?.addEventListener("abort", () => reject(signal.reason));
+      });
+    };
+    try {
+      const checks = doctorChecks(root, store, docker);
+      const realTimeout = AbortSignal.timeout;
+      AbortSignal.timeout = () => AbortSignal.abort(new Error("timed out"));
+      try {
+        const [row] = await runChecks({
+          images: checks["Orphan images"] as () => unknown,
+        });
+        expect(row?.status).toBe("error");
+        expect(received?.aborted).toBe(true);
+      } finally {
+        AbortSignal.timeout = realTimeout;
+      }
+    } finally {
+      store.close();
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+  test("orphan image check keeps its fix hint when Docker answers an error status", async () => {
+    const root = await mkdtemp(join(tmpdir(), "doctor-"));
+    const store = new SqliteStore(root);
+    const docker = new FakeDocker();
+    docker.listImageTags = async () => {
+      throw new DockerError("GET", "/images/json", 500, "boom");
+    };
+    try {
+      const checks = doctorChecks(root, store, docker);
+      const [row] = await runChecks({
+        images: checks["Orphan images"] as () => unknown,
+      });
+      expect(row?.message).toBe(
+        "Restore Docker access to inspect orphan images.",
+      );
+    } finally {
+      store.close();
+      await rm(root, { recursive: true, force: true });
+    }
+  });
   test("real probes use fake Docker and admin responses, repair both hooks and find orphans", async () => {
     const root = await mkdtemp(join(tmpdir(), "doctor-"));
     const store = new SqliteStore(root);
     const docker = new FakeDocker();
     let routes: unknown[] = [],
-      images: unknown[] = [];
-    const request = (async (input: string | URL | Request) => {
-      if (String(input).includes("images/json"))
-        expect(String(input)).not.toContain("all=true");
-      return Response.json(
-        String(input).includes("images/json") ? images : routes,
-      );
-    }) as typeof fetch;
+      images: { Id: string; RepoTags?: string[] }[] = [];
+    docker.listImageTags = async () =>
+      images.map((image) => ({ id: image.Id, tags: image.RepoTags ?? [] }));
+    const request = (async () =>
+      Response.json(routes)) as unknown as typeof fetch;
     try {
       const app = store.createApp("doctor-test", "doctor.test", "/");
       await createRepo(root, app.name);
@@ -155,7 +203,7 @@ describe("doctor", () => {
         )[0]?.status,
       ).toBe("ok");
       for (const dangling of [
-        { Id: "dangling", Labels: { "hoist.app": app.name } },
+        { Id: "dangling" },
         {
           Id: "dangling",
           RepoTags: ["<none>:<none>"],
@@ -173,7 +221,6 @@ describe("doctor", () => {
         {
           Id: "sha256:orphan",
           RepoTags: ["hoist/unknown:main-v1"],
-          Labels: {},
         },
       ];
       expect(
