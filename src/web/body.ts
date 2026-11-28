@@ -5,7 +5,6 @@ export class BodyTooLargeError extends Error {
   }
 }
 
-// Read at most the limit before invoking form parsers, including for chunked requests.
 export async function boundedRequest(request: Request): Promise<Request> {
   if (!request.body) return request;
   if (Number(request.headers.get("content-length")) > maxBodyBytes) {

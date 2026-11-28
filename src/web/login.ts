@@ -21,7 +21,6 @@ export function loginHandler(
 ) {
   return async (request: Request): Promise<Response> => {
     if (request.method === "GET") {
-      // Keep open forms valid when another tab or an asset redirect requests login.
       const token = readCookie(request, "__Host-hoist_login") || randomToken();
       return html(login(token, db.password() ? "" : noPassword), 200, {
         "Set-Cookie": cookie("__Host-hoist_login", token, 900),
@@ -54,7 +53,6 @@ export function loginHandler(
       credentials = db.credentials();
     if (!credentials) return html(login(challenge, noPassword), 401);
     const hash = credentials.hash;
-    // Count before awaiting Argon2 so concurrent requests share the same five-attempt budget.
     limit.fail(ip);
     if (
       typeof password !== "string" ||
@@ -63,7 +61,6 @@ export function loginHandler(
       !(await verify(password, hash))
     )
       return html(login(challenge, "Password refused."), 401);
-    // Verification is asynchronous; both hash and version must still be the snapshot verified.
     const current = db.credentials();
     if (current?.hash !== hash || current.version !== credentials.version)
       return html(login(challenge, "Password changed; sign in again"), 401);

@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { processAlive, wait } from "./app-lock";
 
-// Only reap a recorded child whose executable and config belong to this HOIST_DIR.
 export async function stopOrphanCaddy(
   pid: number | null,
   binary: string,

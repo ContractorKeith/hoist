@@ -17,7 +17,6 @@ function entry(path: string) {
   }
 }
 
-// Only the data root itself may be a symlink; inspect descendants before touching modes.
 export function privatePath(
   path: string,
   directory = true,

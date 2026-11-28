@@ -131,7 +131,6 @@ CMD ["sh", "-c", "mkdir -p /data; echo start >> /data/starts; cp /data/starts /w
         expect(
           (await h.docker.listVolumes()).some((v) => v.name === name),
         ).toBe(false);
-        // An unused configured volume can be explicitly removed and its path changed.
         await h.control("apps:create", h.appName, "--volume", "/data");
         await h.docker.createVolume(name, {
           "hoist.app": h.appName,
@@ -141,7 +140,6 @@ CMD ["sh", "-c", "mkdir -p /data; echo start >> /data/starts; cp /data/starts /w
         expect(h.store.app(h.appName)?.volume_path).toBeNull();
         await h.control("apps:set", h.appName, "volume=/other");
       } finally {
-        // Keep failure cleanup scoped to this fixture's own resources.
         for (const c of await h.docker.listContainers({
           "hoist.app": h.appName,
         }))

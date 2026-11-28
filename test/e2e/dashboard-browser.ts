@@ -25,7 +25,6 @@ export async function checkBrowserLogs(
     return false;
   }
   const profile = join(h.root, "chromium");
-  // A short alias avoids Linux's Unix-socket path limit on deeply nested worktrees.
   const root = resolve(import.meta.dir, "../..");
   await mkdir(join(root, ".tmp"), { recursive: true });
   const child = Bun.spawn(

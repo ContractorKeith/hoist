@@ -16,9 +16,7 @@ export async function eligibleReleases(
     try {
       await docker.imagePorts(row.image);
       eligible.push(row);
-    } catch {
-      /* An absent image cannot be rolled back. */
-    }
+    } catch {}
   }
   return eligible;
 }

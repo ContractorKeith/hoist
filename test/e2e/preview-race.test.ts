@@ -75,7 +75,6 @@ scenario(
             ])
           ).code,
         ).not.toBe(0);
-        // The real pre-receive finishes, releases its app lease, then waits before Git commits.
         await writeFile(
           prePath,
           `${pre.replace("\nexec ", "\n")}\n[ "$?" -eq 0 ] || exit 1\ntouch ${quote(built)}\nwhile [ ! -f ${quote(release)} ]; do sleep 0.05; done\n`,

@@ -132,7 +132,6 @@ export class FakeStore implements Store {
   readonly calls: { appId: number; branch: string }[] = [];
   readonly rows: Release[] = [];
   readonly appRows: App[] = [];
-  // Kept for M0's read-only numbering contract.
   readonly releasesSeed: { appId: number; branch: string; number: number }[] =
     [];
   transaction<T>(action: () => T): T {

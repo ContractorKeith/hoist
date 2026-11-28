@@ -37,7 +37,6 @@ test("pre-receive preserves a deletion's resources; post-receive tears down only
         Date.now(),
         { head: async () => head, objectType: async () => "commit" },
       );
-    // Git rejected the deletion, or a later push recreated the ref.
     await post(sha);
     expect(h.store.previews(h.app.id)).toHaveLength(1);
     h.caddy.removeRoute = async (host) => {

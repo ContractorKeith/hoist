@@ -31,7 +31,6 @@ test.skipIf(process.env.HOIST_E2E !== "1")(
             expect(await config.text()).toContain(`${h.appName}.example.test`);
             expect(h.getLogs()).toContain("hoist serve ready");
           }, 10000);
-          // Let the post-restart repair enter its app-lease wait before killing again.
           await new Promise<void>((resolve) => setTimeout(resolve, 250));
         }
       } finally {

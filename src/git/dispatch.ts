@@ -1,6 +1,5 @@
 import { appName } from "../core/validation";
 
-// Tokenize quoting only. Shell expansion, operators and escapes never run.
 export function commandArgs(command: string): string[] {
   if (
     command.length > 8192 ||
@@ -48,7 +47,6 @@ export function parseDispatch(
   if (args[0] === "git-receive-pack") {
     if (args.length !== 2) throw new Error("Invalid git receive command");
     const remote = args[1] ?? "";
-    // One optional leading slash is the ssh:// URL spelling, never an arbitrary path.
     const name = remote.replace(/^\//, "").replace(/\.git$/, "");
     appName(name);
     return { kind: "receive", app: name };

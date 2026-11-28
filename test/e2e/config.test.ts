@@ -5,7 +5,6 @@ import { eventually } from "./harness";
 import { command, withSSH } from "./ssh";
 
 async function releaseTags(appName: string): Promise<string[]> {
-  // The adapter intentionally lists intermediate build images for teardown. Retention owns tags.
   const filters = encodeURIComponent(
     JSON.stringify({ reference: [`hoist/${appName}:*`] }),
   );

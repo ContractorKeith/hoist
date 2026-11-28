@@ -18,7 +18,6 @@ export async function volumeRemoveCommand(
   try {
     if (store.releases(app.id).some((r) => r.status === "building"))
       throw new Error(`a build is in progress for ${app.name}`);
-    // Docker refuses deletion when any container still references the volume.
     await removeAppVolume(new Docker(), app);
     store.setVolumePath(app.id, null);
     console.log(`Removed volume ${appVolumeName(app)}; volume path cleared`);

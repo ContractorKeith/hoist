@@ -80,11 +80,9 @@ scenario(
       expect((await h.push()).code).toBe(0);
       await h.control("apps:create", `zbravo-${appName}`);
       await h.stopServe();
-      // Observe hello's lease release before starting its push; bravo remains held.
       h.store.db.exec(
         `CREATE TABLE reconcile_probe (name TEXT); CREATE TRIGGER observe_reconcile AFTER DELETE ON locks WHEN OLD.name = 'app:${appName}' BEGIN INSERT INTO reconcile_probe VALUES (OLD.name); END;`,
       );
-      // Apps are ordered by name; use a host after hello for the held second app.
       const locks = new SqliteAppLocks(h.store),
         held = await locks.acquire(`app:zbravo-${appName}`);
       try {

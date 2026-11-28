@@ -52,7 +52,6 @@ test("Node client preserves exact ssh argv, host precedence and exit code", asyn
     expect((await ok(["node", cli, "--help"], { env })).stdout).toContain(
       "doctor [--json]",
     );
-    // Exercise the same layout npm installs, without publishing or changing the host's global bin.
     const packed = await ok([
       "npm",
       "pack",

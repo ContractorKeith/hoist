@@ -107,7 +107,6 @@ export class Docker implements DockerClient {
         await response.body?.cancel();
         throw new Error(`Build context archive failed: ${await archiveErrors}`);
       }
-      // Docker reports build failures inside its successful HTTP response.
       let pending = "";
       const decoder = new TextDecoder();
       const check = (line: string) => {
@@ -136,7 +135,6 @@ export class Docker implements DockerClient {
         }),
       );
       const reader = checked.getReader();
-      // Own the HTTP connection even when the consumer stops reading mid-build.
       return new ReadableStream<Uint8Array>(
         {
           async pull(controller) {
@@ -272,7 +270,6 @@ export class Docker implements DockerClient {
         Image: input.image,
         Labels: input.labels,
         Env: config.map(([key, value]) => `${key}=${value}`),
-        // TTY makes the log stream plain bytes rather than Docker multiplex frames.
         Tty: true,
         ExposedPorts: { [`${input.port}/tcp`]: {} },
         HostConfig: {

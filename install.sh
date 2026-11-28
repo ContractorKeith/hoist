@@ -45,7 +45,6 @@ if [ ! -f /etc/hoist/hoist.env ]; then
   fi
   [ -n "${HOIST_DOMAIN:-}" ] || fail 'Set HOIST_DOMAIN for a non-interactive install.'
   [ -n "${HOIST_ACME_EMAIL:-}" ] || fail 'Set HOIST_ACME_EMAIL for a non-interactive install.'
-  # DNS validation below accepts ASCII only.
   # shellcheck disable=SC2018,SC2019
   normalized_domain=$(printf '%s' "$HOIST_DOMAIN" | tr 'A-Z' 'a-z')
   if [ "$normalized_domain" != "$HOIST_DOMAIN" ]; then say "Lowercased HOIST_DOMAIN to $normalized_domain."; fi
@@ -78,7 +77,6 @@ if ! id hoist >/dev/null 2>&1; then
   say 'Created the hoist system user.'
 fi
 usermod -a -G docker hoist
-# The container acceptance test mounts a socket whose numeric group may differ.
 if [ -S /var/run/docker.sock ]; then
   socket_gid=$(stat -c %g /var/run/docker.sock)
   socket_group=$(getent group "$socket_gid" | cut -d: -f1) || true
@@ -165,7 +163,6 @@ WantedBy=multi-user.target
 # END HOIST UNIT
 UNIT
 say 'Installed /usr/local/bin/hoist and hoist.service; ensured hoist belongs to docker.'
-# Load the same private environment for setup, hooks and SSH control commands.
 run_hoist() { runuser -u hoist -- sh -c 'set -a; . /etc/hoist/hoist.env; set +a; exec /usr/local/bin/hoist "$@"' sh "$@"; }
 if [ "$new_install" = 1 ] && [ -n "${HOIST_OWNER_PASSWORD:-}" ]; then
   printf '%s\n' "$HOIST_OWNER_PASSWORD" | run_hoist dashboard:set-password
@@ -179,7 +176,6 @@ if [ -d /run/systemd/system ]; then
   systemctl start docker
   systemctl restart hoist
   say 'Enabled Docker and restarted hoist.service.'
-  # serve writes its lease only after startup; allow it to become ready.
   attempt=0
   until run_hoist doctor; do
     attempt=$((attempt + 1)); [ "$attempt" -lt 15 ] || break

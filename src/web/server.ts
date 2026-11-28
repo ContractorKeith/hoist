@@ -40,7 +40,6 @@ export function startDashboard(
     hostname: "127.0.0.1",
     port: options.port ?? route.port,
     idleTimeout: 0,
-    // The handler owns the bounded read so even early 413 responses have security headers.
     maxRequestBodySize: Infinity,
     fetch(request, server) {
       const peer = server.requestIP(request)?.address;

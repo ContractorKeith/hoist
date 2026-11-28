@@ -28,7 +28,6 @@ scenario(
       });
       const info = await docker.inspectContainer(v1.container_id);
       expect(info?.running).toBe(true);
-      // Inspect Docker's actual binding as well as the external TLS response.
       const raw = await fetch(
         `http://localhost/v1.47/containers/${v1.container_id}/json`,
         {
@@ -96,7 +95,6 @@ scenario(
       expect(rows()[1]?.status).toBe("live");
       expect(await docker.inspectContainer(v1.container_id)).toBeNull();
       expect(await (await request()).text()).toBe("second release\n");
-      // Same listening port, but every health response is HTTP 500.
       await writeFile(
         join(source, "Dockerfile"),
         'FROM alpine:3.21\nEXPOSE 8080\nCMD ["sh", "-c", "while true; do printf \'HTTP/1.1 500 Internal Server Error\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n\' | nc -l -p 8080; done"]\n',
@@ -119,7 +117,6 @@ scenario(
       ).toHaveLength(1);
       await h.stopServe();
       const stale = reserveRelease(store, app, "main", "c".repeat(40));
-      // A separate image with the exact building-release labels exercises the reaper.
       const build = await docker.buildImage(
         {
           contextDir: source,
@@ -134,7 +131,6 @@ scenario(
       await docker.removeContainer(live.container_id);
       const orphan = await docker.createContainer({
         image: live.image,
-        // Docker inherits image labels, so explicitly name an absent release.
         labels: { "hoist.app": app.name, "hoist.release": "999999" },
         port: 8080,
         publishPort: "",

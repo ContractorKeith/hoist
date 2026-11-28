@@ -51,7 +51,6 @@ test("unowned preview CLI and deletion push cannot remove another app's route", 
     expect(h.docker.calls).toEqual([]);
     expect(h.caddy.calls).toEqual([]);
     expect(h.caddy.routes.get("blocked.blog.test")).toBe("127.0.0.1:30000");
-    // A release alone still proves ownership after partial metadata loss.
     const owned = reserveRelease(h.store, h.app, "owned", sha);
     h.store.stopBranchReleases(h.app.id, "owned");
     h.store.removePreview(h.app.id, "owned");

@@ -122,7 +122,6 @@ test("release numbers are isolated by app and branch; snapshots cannot be change
 
 test("migration 2 preserves M0 releases, adds built and keeps immutable snapshots and cascade", () => {
   const dir = dataDirectory();
-  // Create the exact M0 schema before opening the current store.
   mkdirSync(dir, { recursive: true });
   const legacy = new Database(join(dir, "hoist.db"), { create: true });
   legacy.exec(migrations[0]);

@@ -6,7 +6,6 @@ export interface PasswordCredentials {
   version: string;
 }
 
-// Dashboard-only persistence keeps session material out of the core Store contract.
 export class DashboardStore {
   constructor(private db: Database) {}
   password(): string | null {
@@ -48,7 +47,6 @@ export class DashboardStore {
     expires: string,
     expected?: PasswordCredentials,
   ): boolean {
-    // Serialize the final credential check and insertion against password replacement.
     return this.db
       .transaction(() => {
         const current = this.credentials();

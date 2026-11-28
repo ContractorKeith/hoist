@@ -76,7 +76,6 @@ scenario(
       );
       expect(body).toContain("HOIST_TEST_SECRET");
       expect(body).not.toContain(secret);
-      // Check the length only in the config list; CSRF tokens, SHAs and timestamps are random digits.
       const config = body.match(/<dl>[\s\S]*?<\/dl>/)?.[0] ?? "";
       expect(config).toContain("••••••••");
       expect(config).not.toContain(String(secret.length));
@@ -184,7 +183,6 @@ scenario(
             })
           ).status,
         ).toBe(401);
-      // Caddy must discard an untrusted forwarded address.
       expect(
         (
           await client(

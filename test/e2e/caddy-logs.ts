@@ -1,4 +1,3 @@
-// An open stderr pipe must not hide a teardown failure from a surviving child.
 export async function caddyLogs(
   child: { exitCode: number | null } | undefined,
   logsPromise: Promise<string> | undefined,

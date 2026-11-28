@@ -35,7 +35,6 @@ CMD ["sh", "-c", "mkdir -p /data; echo start >> /data/starts; cp /data/starts /w
         await writeFile(join(h.source, "index.html"), "with volume\n");
         await h.commit();
         expect((await h.push()).code).toBe(0);
-        // Setting a mount does not migrate the old container's one line.
         await starts(1);
         await h.control("rollback", h.appName, "v1");
         await starts(2);
@@ -84,7 +83,6 @@ CMD ["sh", "-c", "mkdir -p /data; echo start >> /data/starts; cp /data/starts /w
           (await h.control("apps:info", h.appName, "--json")).stdout,
         );
         expect(restored.id).not.toBe(info.id);
-        // This is the documented restore procedure using the new apps:info ID.
         await ok([
           "docker",
           "volume",

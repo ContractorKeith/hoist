@@ -9,7 +9,6 @@ import type { CaddyConfig } from "../../src/adapters/interfaces";
 import { SqliteStore } from "../../src/store/sqlite";
 import { caddyLogs } from "./caddy-logs";
 
-// Keep leases until immediately before spawning the listener owner.
 export async function reservePorts(
   count: number,
 ): Promise<{ ports: number[]; release: () => Promise<void> }> {

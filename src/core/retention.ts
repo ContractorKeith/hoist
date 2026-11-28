@@ -26,7 +26,6 @@ export function retentionSelection(rows: Release[], count: number): Release[] {
   );
 }
 
-// Cleanup must never turn an already-completed cutover into a rejected push.
 export async function prune(
   store: Store,
   docker: DockerClient,
@@ -44,14 +43,10 @@ export async function prune(
     );
     try {
       console.error(message);
-    } catch {
-      /* Logging cannot reject a completed cutover. */
-    }
+    } catch {}
     try {
       await log(message);
-    } catch {
-      /* The file may also be unwritable. */
-    }
+    } catch {}
   };
   try {
     const rows = store.releases(app.id);
@@ -80,7 +75,6 @@ export async function prune(
           try {
             await docker.removeImage(row.image);
           } catch (error) {
-            // The Docker adapter includes the HTTP status in its error message.
             if (
               !(
                 error instanceof Error &&
@@ -90,7 +84,6 @@ export async function prune(
               failure = { path: row.image, error };
           }
         }
-        // Keep failed logs, but finish their one image-cleanup attempt.
         if (row.status !== "failed") await removeLogs(row);
         store.markPruned(row.id);
       } catch (error) {

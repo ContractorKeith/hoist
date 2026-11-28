@@ -159,7 +159,6 @@ export function doctorChecks(
       );
     },
     "Orphan images": async () => {
-      // ping/listContainers accept no signal; bound this separate image request to 5 s.
       const groups = await Promise.all(
         [{ label: ["hoist.app"] }, { reference: ["hoist/*"] }].map(
           async (filters) => {

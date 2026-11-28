@@ -2,7 +2,6 @@ export function healthyStatus(status: number): boolean {
   return status >= 200 && status < 300;
 }
 
-// The probe owns HTTP; core owns the health deadline and polling policy.
 export async function pollHealth(
   path: string,
   probe: (signal: AbortSignal) => Promise<number>,

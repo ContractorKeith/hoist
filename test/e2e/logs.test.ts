@@ -63,7 +63,6 @@ scenario(
     await withSSH(async (h) => {
       const { appName } = h;
       await h.control("apps:create", appName);
-      // CGI writes a unique request marker to the container TTY; health checks stay quiet.
       await writeFile(
         join(h.source, "Dockerfile"),
         'FROM busybox:1.37.0\nWORKDIR /www\nCOPY index.html .\nCOPY log.cgi /www/cgi-bin/log\nRUN chmod +x /www/cgi-bin/log\nEXPOSE 8080\nCMD ["sh", "-c", "echo first; echo second; echo ready; exec httpd -f -p 8080 -h /www"]\n',

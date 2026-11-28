@@ -57,13 +57,11 @@ test.skipIf(process.env.HOIST_E2E !== "1")(
             JSON.parse((await run()).stdout).find(
               (r: { check: string }) => r.check === "Orphan images",
             );
-          // A second tag on a retained image is still owned.
           expect((await imagesCheck()).status).toBe("ok");
           const live = h.store
             .releases(app.id)
             .find((r) => r.status === "live");
           if (!live?.container_id) throw new Error("Missing live container");
-          // A distinct top-level image carrying the stale tag is untracked.
           await ok([
             "docker",
             "commit",

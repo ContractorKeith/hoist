@@ -48,7 +48,6 @@ export function parseLogs(args: string[], app?: App) {
   return options;
 }
 
-// Race both file reads and writes so a blocked consumer cannot prevent cancellation.
 export async function savedLogs(
   stream: ReadableStream<Uint8Array>,
   signal: AbortSignal,

@@ -90,7 +90,6 @@ export function caddyConfig(
   };
 }
 
-// Shared routing namespace: CLI host reservations and serve resolve the same host.
 export function dashboardHost(): string {
   return (
     process.env.HOIST_DASHBOARD_HOST ??
@@ -98,7 +97,6 @@ export function dashboardHost(): string {
   );
 }
 
-// A dashboard host is never an app upstream, even for legacy rows or domain changes.
 export function dashboardRouteGuard(
   dashboard: ReleaseRoute | undefined,
   report: (message: string) => void,
