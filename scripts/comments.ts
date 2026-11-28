@@ -7,7 +7,7 @@ export type Counts = Record<string, number>;
 const BASELINE = "scripts/comment-baseline.json";
 const VENDORED = new Set(["src/web/static/htmx.min.js"]);
 const DIRECTIVES =
-  /^(\/\/\/ <reference |\/\/ biome-ignore|\/\* biome-ignore|\/\/ @ts-(expect-error|ignore|check|nocheck)\b|# shellcheck |# (BEGIN|END) [A-Z ]+( \([^)]*\))?$|<!-- (BEGIN|END) [A-Z ]+ -->$)/;
+  /^(\/\/\/ <reference |\/\/ biome-ignore|\/\* biome-ignore|\/\/\s*@ts-(expect-error|ignore|check|nocheck)\b|# shellcheck (disable|enable|source|shell)=\S+$|# (BEGIN|END) [A-Z][A-Z0-9_-]*( [A-Z][A-Z0-9_-]*)?( \([^)]*\))?$|<!-- (BEGIN|END) [A-Z][A-Z0-9_-]* -->$)/;
 const REGEX_AFTER = new Set([..."(,=:[!&|?{};+-*%<>~^"]);
 const REGEX_KEYWORDS = new Set([
   "return",
@@ -21,6 +21,8 @@ const REGEX_KEYWORDS = new Set([
   "yield",
   "delete",
   "new",
+  "else",
+  "do",
 ]);
 
 export function kindOf(file: string): "js" | "css" | "html" | "hash" | null {
@@ -48,12 +50,13 @@ export function findComments(file: string, src: string): Comment[] {
             src,
             kind === "css" ? /\/\*[\s\S]*?(\*\/|$)/g : /<!--[\s\S]*?(-->|$)/g,
           );
+  let line = 1;
+  let scanned = 0;
   return found
-    .map(({ start, text }) => ({
-      file,
-      line: src.slice(0, start).split("\n").length,
-      text,
-    }))
+    .map(({ start, text }) => {
+      for (; scanned < start; scanned++) if (src[scanned] === "\n") line++;
+      return { file, line, text };
+    })
     .filter(
       (c) =>
         !DIRECTIVES.test(c.text.trim()) &&
@@ -133,13 +136,15 @@ function jsComments(src: string): { start: number; text: string }[] {
     }
     if (c === "`") {
       i = templateBody(i + 1);
-      prev = "a";
+      prev = src[i - 1] === "{" ? "{" : "a";
+      word = "";
       continue;
     }
     if (c === "}" && templates.at(-1) === 0) {
       templates.pop();
       i = templateBody(i + 1);
-      prev = "a";
+      prev = src[i - 1] === "{" ? "{" : "a";
+      word = "";
       continue;
     }
     if (templates.length && (c === "{" || c === "}"))
@@ -242,17 +247,18 @@ function readSource(file: string): string | null {
   try {
     return readFileSync(file, "utf8");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "EISDIR") return null;
+    fail(`Cannot read ${file}: ${(error as Error).message}`);
   }
 }
 
 if (import.meta.main) {
-  process.chdir(
-    Bun.spawnSync(["git", "rev-parse", "--show-toplevel"])
-      .stdout.toString()
-      .trim(),
-  );
+  const root = Bun.spawnSync(["git", "rev-parse", "--show-toplevel"])
+    .stdout.toString()
+    .trim();
+  if (!root) fail("Run the comment ratchet inside the hoist git checkout.");
+  process.chdir(root);
   const comments = trackedFiles()
     .filter((file) => kindOf(file))
     .flatMap((file) => {
