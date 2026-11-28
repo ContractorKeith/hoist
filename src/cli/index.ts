@@ -44,8 +44,7 @@ export const verbs = [
   "serve",
 ];
 export const publicVerbs = verbs.filter(
-  (verb) =>
-    !["serve", "ssh-dispatch", "git-hook"].includes(verb.split(" ")[0] ?? ""),
+  (verb) => !["serve", "ssh-dispatch"].includes(verb.split(" ")[0] ?? ""),
 );
 const sshVerbs = new Set(publicVerbs.map((verb) => verb.split(" ")[0]));
 export const usage = (entries = verbs) =>
@@ -78,6 +77,7 @@ const commands: Record<
   "previews:list": previewsCommand,
   "previews:destroy": previewsCommand,
 };
+export const commandNames = Object.keys(commands);
 
 export { parseCli } from "./apps";
 

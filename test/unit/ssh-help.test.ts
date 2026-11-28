@@ -46,3 +46,9 @@ test("SSH doctor reaches doctor instead of the dispatch usage table", async () =
     else process.env.SSH_ORIGINAL_COMMAND = previous;
   }
 });
+
+test("every public verb has a handler and every handler is a public verb", async () => {
+  const { commandNames, publicVerbs } = await import("../../src/cli/index");
+  const verbs = publicVerbs.map((verb) => verb.split(" ")[0] ?? "");
+  expect([...commandNames, "doctor", "version"].sort()).toEqual(verbs.sort());
+});
