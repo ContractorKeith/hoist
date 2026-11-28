@@ -43,7 +43,7 @@ export function appPage(
   store: Store,
   app: App,
   keys: string[],
-  eligible: Release[],
+  eligible: Release[] | null,
   token: string,
 ): string {
   const base = `/apps/${app.name}`;
@@ -64,7 +64,7 @@ export function appPage(
             `<li>${escapeHTML(row.branch)} · ${escapeHTML(releaseHost(app, row.branch))}</li>`,
         )
         .join("") || "<li>No previews</li>"
-    }</ul></section><section><h2>Config</h2><p>Values stay on the server.</p><dl>${keys.map((key) => `<dt><code>${escapeHTML(key)}</code></dt><dd>••••••••</dd>`).join("") || "<dt>No config keys</dt>"}</dl></section><section><h2>Actions</h2><p>Each action creates a new release on ${escapeHTML(app.main_branch ?? "main")}.</p><form method="post" action="${base}/rollback">${csrfField(token)}<label for="target">Roll back to</label><select id="target" name="target" required ${eligible.length ? "" : "disabled"}>${eligible.map((row) => `<option value="v${row.number}">v${row.number} · ${escapeHTML(row.git_sha.slice(0, 12))}</option>`).join("")}</select><button ${eligible.length ? "" : "disabled"}>Review rollback</button></form><form method="post" action="${base}/restart">${csrfField(token)}<button class="secondary">Review restart</button></form></section>`,
+    }</ul></section><section><h2>Config</h2><p>Values stay on the server.</p><dl>${keys.map((key) => `<dt><code>${escapeHTML(key)}</code></dt><dd>••••••••</dd>`).join("") || "<dt>No config keys</dt>"}</dl></section><section><h2>Actions</h2><p>Each action creates a new release on ${escapeHTML(app.main_branch ?? "main")}.</p>${eligible ? "" : "<p>Rollback choices are unavailable: Docker could not be reached.</p>"}<form method="post" action="${base}/rollback">${csrfField(token)}<label for="target">Roll back to</label><select id="target" name="target" required ${eligible?.length ? "" : "disabled"}>${(eligible ?? []).map((row) => `<option value="v${row.number}">v${row.number} · ${escapeHTML(row.git_sha.slice(0, 12))}</option>`).join("")}</select><button ${eligible?.length ? "" : "disabled"}>Review rollback</button></form><form method="post" action="${base}/restart">${csrfField(token)}<button class="secondary">Review restart</button></form></section>`,
     token,
   );
 }

@@ -4,6 +4,7 @@ import { SqliteAppLocks } from "../adapters/app-lock";
 import type { CaddyAdmin, DockerClient } from "../adapters/interfaces";
 import {
   buildRelease,
+  markFailed,
   removeReleaseImages,
   reserveRelease,
 } from "../core/build";
@@ -194,9 +195,7 @@ async function receiveLocked(
         "live"
       )
         continue;
-      try {
-        store.failRelease(release.id);
-      } catch {}
+      markFailed(store, release);
       await removeReleaseImages(docker, app, release);
     }
     throw error;

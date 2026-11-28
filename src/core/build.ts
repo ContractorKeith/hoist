@@ -1,5 +1,14 @@
-import type { DockerClient, Labels } from "../adapters/interfaces";
-import type { App, Release, Store } from "../store/interface";
+import {
+  type DockerClient,
+  DockerError,
+  type Labels,
+} from "../adapters/interfaces";
+import {
+  type App,
+  type Release,
+  ReleaseGoneError,
+  type Store,
+} from "../store/interface";
 import { availableHost, previewHost, productionBranch } from "./previews";
 import { nextReleaseNumber } from "./releases";
 import { branchSlug } from "./validation";
@@ -97,9 +106,7 @@ export async function buildRelease(
       reader.releaseLock();
     }
   } catch (error) {
-    try {
-      store.failRelease(release.id);
-    } catch {}
+    markFailed(store, release);
     await logFailure(error instanceof Error ? error.message : String(error))
       .then(() => {
         if (error instanceof Object) loggedErrors.add(error);
@@ -108,6 +115,22 @@ export async function buildRelease(
     await removeReleaseImages(docker, app, release);
     throw error;
   }
+}
+
+export function markFailed(store: Store, release: Release): void {
+  try {
+    store.failRelease(release.id);
+  } catch (failure) {
+    if (!(failure instanceof ReleaseGoneError))
+      warn(`could not mark v${release.number} failed`, failure);
+  }
+}
+
+function warn(context: string, error: unknown): void {
+  const detail = error instanceof Error ? error.message : String(error);
+  try {
+    console.error(`${context}: ${detail}`.replace(/[\r\n]+/g, " "));
+  } catch {}
 }
 
 export async function removeReleaseImages(
@@ -121,7 +144,10 @@ export async function removeReleaseImages(
   for (const image of images) {
     try {
       await docker.removeImage(image);
-    } catch {}
+    } catch (error) {
+      if (!(error instanceof DockerError && error.status === 404))
+        warn(`cleanup: could not remove ${image}`, error);
+    }
   }
 }
 
