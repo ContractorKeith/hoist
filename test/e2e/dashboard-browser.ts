@@ -64,7 +64,7 @@ function spawnChromium(
   })();
   const tail = async () => {
     await Promise.race([drained, Bun.sleep(500)]);
-    return text.split("\n").slice(-TAIL_LINES).join("\n").trim();
+    return text.trimEnd().split("\n").slice(-TAIL_LINES).join("\n").trim();
   };
   return { child, tail };
 }
@@ -79,15 +79,26 @@ async function launchChromium(
   const { child, tail } = spawnChromium(executable, profile, root, env);
   let port = "";
   try {
-    await eventually(async () => {
-      if (child.exitCode !== null)
-        throw new Error(`Chromium exited: ${child.exitCode}`);
-      port =
-        (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split(
-          "\n",
-        )[0] ?? "";
-      expect(port).toMatch(/^[0-9]+$/);
-    }, 30000);
+    let settled = false;
+    const exited = child.exited.then((code) => {
+      if (!settled) throw new Error(`Chromium exited: ${code}`);
+    });
+    try {
+      await Promise.race([
+        eventually(async () => {
+          if (settled) return;
+          port =
+            (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split(
+              "\n",
+            )[0] ?? "";
+          expect(port).toMatch(/^[0-9]+$/);
+        }, 30000),
+        exited,
+      ]);
+    } finally {
+      settled = true;
+      exited.catch(() => {});
+    }
     return { child, port };
   } catch (error) {
     await stopChild(child, 2000);
