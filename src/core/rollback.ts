@@ -1,4 +1,4 @@
-import type { DockerClient } from "../adapters/interfaces";
+import { type DockerClient, DockerError } from "../adapters/interfaces";
 import type { App, Release, Store } from "../store/interface";
 import { nextReleaseNumber } from "./releases";
 
@@ -46,10 +46,7 @@ export async function copyRelease(
   try {
     await docker.imagePorts(source.image);
   } catch (error) {
-    if (
-      error instanceof Error &&
-      /^Docker GET \/images\/.*: 404(?: |$)/.test(error.message)
-    )
+    if (error instanceof DockerError && error.status === 404)
       throw new Error(
         `image for v${source.number} was pruned; cannot roll back`,
       );
