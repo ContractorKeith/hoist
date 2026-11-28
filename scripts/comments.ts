@@ -7,7 +7,7 @@ export type Counts = Record<string, number>;
 const BASELINE = "scripts/comment-baseline.json";
 const VENDORED = new Set(["src/web/static/htmx.min.js"]);
 const DIRECTIVES =
-  /^(#!|\/\/\/ <reference|\/\/ biome-ignore|\/\* biome-ignore|\/\/ @ts-|# shellcheck |# (BEGIN|END) [A-Z ]+)/;
+  /^(\/\/\/ <reference |\/\/ biome-ignore|\/\* biome-ignore|\/\/ @ts-(expect-error|ignore|check|nocheck)\b|# shellcheck |# (BEGIN|END) [A-Z ]+( \([^)]*\))?$|<!-- (BEGIN|END) [A-Z ]+ -->$)/;
 const REGEX_AFTER = new Set([..."(,=:[!&|?{};+-*%<>~^"]);
 const REGEX_KEYWORDS = new Set([
   "return",
@@ -23,13 +23,14 @@ const REGEX_KEYWORDS = new Set([
   "new",
 ]);
 
-export function kindOf(file: string): "js" | "css" | "hash" | null {
-  if (/\.(ts|tsx|js|mjs|cjs)$/.test(file)) return "js";
-  if (file.endsWith(".css")) return "css";
+export function kindOf(file: string): "js" | "css" | "html" | "hash" | null {
+  const name = basename(file);
+  if (/\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/.test(name)) return "js";
+  if (name.endsWith(".css")) return "css";
+  if (/\.html?$/.test(name)) return "html";
   if (
-    /\.(sh|ya?ml|service)$/.test(file) ||
-    basename(file) === "Dockerfile" ||
-    file === "install.sh"
+    /\.(sh|bash|ya?ml|service|dockerfile)$/i.test(name) ||
+    /^Dockerfile(\..+)?$/.test(name)
   )
     return "hash";
   return null;
@@ -41,28 +42,49 @@ export function findComments(file: string, src: string): Comment[] {
   const found =
     kind === "js"
       ? jsComments(src)
-      : kind === "css"
-        ? [...src.matchAll(/\/\*[\s\S]*?\*\//g)].map((m) => ({
-            start: m.index,
-            text: m[0],
-          }))
-        : hashComments(src);
+      : kind === "hash"
+        ? hashComments(src)
+        : delimited(
+            src,
+            kind === "css" ? /\/\*[\s\S]*?(\*\/|$)/g : /<!--[\s\S]*?(-->|$)/g,
+          );
   return found
     .map(({ start, text }) => ({
       file,
       line: src.slice(0, start).split("\n").length,
       text,
     }))
-    .filter((c) => !DIRECTIVES.test(c.text.trim()));
+    .filter(
+      (c) =>
+        !DIRECTIVES.test(c.text.trim()) &&
+        !(c.line === 1 && c.text.startsWith("#!")),
+    );
+}
+
+function delimited(src: string, pattern: RegExp) {
+  return [...src.matchAll(pattern)].map((m) => ({
+    start: m.index,
+    text: m[0],
+  }));
 }
 
 function hashComments(src: string): { start: number; text: string }[] {
   const out: { start: number; text: string }[] = [];
   let offset = 0;
   for (const row of src.split("\n")) {
-    const trimmed = row.trimStart();
-    if (trimmed.startsWith("#"))
-      out.push({ start: offset + row.length - trimmed.length, text: trimmed });
+    let quote = "";
+    for (let i = 0; i < row.length; i++) {
+      const c = row[i];
+      if (quote) {
+        if (c === "\\" && quote === '"') i++;
+        else if (c === quote) quote = "";
+      } else if (c === "\\") i++;
+      else if (c === "'" || c === '"') quote = c;
+      else if (c === "#" && (i === 0 || /\s/.test(row[i - 1] as string))) {
+        out.push({ start: offset + i, text: row.slice(i) });
+        break;
+      }
+    }
     offset += row.length + 1;
   }
   return out;
@@ -94,7 +116,9 @@ function jsComments(src: string): { start: number; text: string }[] {
           ? src.indexOf("\n", i) < 0
             ? src.length
             : src.indexOf("\n", i)
-          : src.indexOf("*/", i + 2) + 2 || src.length;
+          : src.indexOf("*/", i + 2) < 0
+            ? src.length
+            : src.indexOf("*/", i + 2) + 2;
       out.push({ start: i, text: src.slice(i, end) });
       i = end;
       continue;
@@ -140,6 +164,12 @@ function jsComments(src: string): { start: number; text: string }[] {
       word = "";
       continue;
     }
+    if ((c === "+" || c === "-") && next === c) {
+      i += 2;
+      prev = "a";
+      word = "";
+      continue;
+    }
     if (/\s/.test(c)) {
       i++;
       continue;
@@ -147,7 +177,7 @@ function jsComments(src: string): { start: number; text: string }[] {
     if (/[\w$]/.test(c)) {
       let j = i;
       while (/[\w$]/.test(src[j] ?? "")) j++;
-      word = src.slice(i, j);
+      word = prev === "." ? "" : src.slice(i, j);
       prev = "a";
       i = j;
       continue;
@@ -181,23 +211,57 @@ function trackedFiles(): string[] {
     "--cached",
     "--others",
     "--exclude-standard",
+    "-z",
   ]);
-  return result.stdout.toString().split("\n").filter(Boolean);
+  return result.stdout.toString().split("\0").filter(Boolean);
+}
+
+function fail(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+
+function loadBaseline(): Counts {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(BASELINE, "utf8"));
+  } catch (error) {
+    fail(`Cannot read ${BASELINE}: ${(error as Error).message}`);
+  }
+  if (
+    !parsed ||
+    typeof parsed !== "object" ||
+    Array.isArray(parsed) ||
+    !Object.values(parsed).every((n) => Number.isInteger(n) && n > 0)
+  )
+    fail(`${BASELINE} must map file paths to positive comment counts.`);
+  return parsed as Counts;
+}
+
+function readSource(file: string): string | null {
+  try {
+    return readFileSync(file, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
 }
 
 if (import.meta.main) {
+  process.chdir(
+    Bun.spawnSync(["git", "rev-parse", "--show-toplevel"])
+      .stdout.toString()
+      .trim(),
+  );
   const comments = trackedFiles()
     .filter((file) => kindOf(file))
     .flatMap((file) => {
-      try {
-        return findComments(file, readFileSync(file, "utf8"));
-      } catch {
-        return [];
-      }
+      const src = readSource(file);
+      return src === null ? [] : findComments(file, src);
     });
   const counts: Counts = {};
   for (const c of comments) counts[c.file] = (counts[c.file] ?? 0) + 1;
-  const baseline: Counts = JSON.parse(readFileSync(BASELINE, "utf8"));
+  const baseline = loadBaseline();
   const { grew, shrank } = compare(counts, baseline);
   if (grew.length) {
     console.error("Code comments are banned; record decisions in docs/adr.");

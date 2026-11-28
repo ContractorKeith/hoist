@@ -32,3 +32,20 @@ test("ratchet fails on growth and asks for a lower baseline on shrink", () => {
     "a.ts: 0 comments, baseline 1",
   ]);
 });
+
+test("handles unterminated blocks, ++/--, keyword-named properties and trailing hashes", () => {
+  const texts = (file: string, src: string) =>
+    findComments(file, src).map((c) => c.text);
+  expect(texts("a.ts", "const a = 1;\n/* open")).toEqual(["/* open"]);
+  expect(texts("a.ts", "i++ / 2; // one\nobj.in / 2; // two\n")).toEqual([
+    "// one",
+    "// two",
+  ]);
+  expect(
+    texts("x.sh", '#!/bin/sh\necho "a # b" $# # tail\n#! late\n# BEGIN X\n'),
+  ).toEqual(["# tail", "#! late"]);
+  expect(texts("Dockerfile.dev", "FROM x # why\n")).toEqual(["# why"]);
+  expect(
+    texts("a.html", "<!-- BEGIN VERBS -->\n<p>x</p><!-- note -->"),
+  ).toEqual(["<!-- note -->"]);
+});
