@@ -158,13 +158,16 @@ export async function removeImages(
   labels: Labels,
 ): Promise<void> {
   let previous = Number.POSITIVE_INFINITY;
+  let failure: unknown;
+  const left = (reason: string, images: string[]) =>
+    new Error(
+      `image cleanup ${reason}; images left: ${images.join(", ")}${failure instanceof Error ? `; last error: ${failure.message}` : ""}`,
+      { cause: failure },
+    );
   for (let iteration = 0; iteration < 10; iteration++) {
     const images = await docker.listImages(labels);
     if (!images.length) return;
-    if (images.length >= previous)
-      throw new Error(
-        `image cleanup did not shrink; images left: ${images.join(", ")}`,
-      );
+    if (images.length >= previous) throw left("did not shrink", images);
     previous = images.length;
     for (const image of images) {
       try {
@@ -173,13 +176,10 @@ export async function removeImages(
         const retryable =
           error instanceof DockerError &&
           (error.status === 404 || error.status === 409);
-        if (!retryable) throw error;
+        if (!retryable) failure = error;
       }
     }
   }
   const images = await docker.listImages(labels);
-  if (images.length)
-    throw new Error(
-      `image cleanup exceeded 10 iterations; images left: ${images.join(", ")}`,
-    );
+  if (images.length) throw left("exceeded 10 iterations", images);
 }

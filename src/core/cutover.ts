@@ -84,8 +84,7 @@ async function startHealthy(
         await docker.stopContainer(id);
       } catch (stopError) {
         const settled =
-          stopError instanceof DockerError &&
-          (stopError.status === 404 || stopError.status === 304);
+          stopError instanceof DockerError && stopError.status === 404;
         if (!settled) warn(`cleanup: could not stop ${id}`, stopError);
       }
       try {

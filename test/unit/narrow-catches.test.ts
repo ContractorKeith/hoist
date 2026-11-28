@@ -11,7 +11,7 @@ import {
 } from "../../src/core/build";
 import { cutover } from "../../src/core/cutover";
 
-test("removeImages tolerates 409 until dependents go and rethrows other Docker errors", async () => {
+test("removeImages tolerates 409, keeps going past an unexpected error and reports it only if images remain", async () => {
   const docker = new FakeDocker();
   docker.images.set("parent", { "hoist.app": "hello" });
   docker.images.set("child", { "hoist.app": "hello" });
@@ -28,9 +28,26 @@ test("removeImages tolerates 409 until dependents go and rethrows other Docker e
   docker.removeImage = async () => {
     throw new DockerError("DELETE", "/images/broken", 500, "daemon down");
   };
-  await expect(
-    removeImages(docker, { "hoist.app": "hello" }),
-  ).rejects.toBeInstanceOf(DockerError);
+  const failed = await removeImages(docker, { "hoist.app": "hello" }).catch(
+    (error: Error) => error,
+  );
+  expect(failed).toBeInstanceOf(Error);
+  expect((failed as Error).message).toContain("last error: Docker DELETE");
+  expect((failed as Error).cause).toBeInstanceOf(DockerError);
+
+  docker.images.clear();
+  for (const image of ["a", "b", "c"])
+    docker.images.set(image, { "hoist.app": "hello" });
+  let flaky = true;
+  docker.removeImage = async (image) => {
+    if (image === "a" && flaky) {
+      flaky = false;
+      throw new DockerError("DELETE", "/images/a", 500, "transient");
+    }
+    await remove(image);
+  };
+  await removeImages(docker, { "hoist.app": "hello" });
+  expect(docker.images.size).toBe(0);
 });
 
 test("cleanup logs a failed image listing and a failed container stop", async () => {
