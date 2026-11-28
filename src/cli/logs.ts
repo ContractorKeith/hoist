@@ -3,6 +3,7 @@ import { knownApp } from "../core/apps";
 import { checkLogPath, liveLogs, releaseLogPath } from "../core/logs";
 import { appName, branchSlug } from "../core/validation";
 import type { App, Store } from "../store/interface";
+import { stdoutWriter } from "./stdout";
 
 const usage =
   "Usage: hoist logs <app> [-f] [-n <lines>] [--release vN] [--branch <b>]";
@@ -104,8 +105,10 @@ export async function logsCommand(
         throw new Error(
           `No log file for ${options.app} branch ${options.branch} release ${options.release}.`,
         );
-      return await savedLogs(file.stream(), controller.signal, (chunk) =>
-        Bun.write(Bun.stdout, chunk),
+      return await savedLogs(
+        file.stream(),
+        controller.signal,
+        stdoutWriter(controller.signal),
       );
     } else {
       return await liveLogs(
@@ -113,9 +116,7 @@ export async function logsCommand(
         new Docker(),
         options,
         controller.signal,
-        async (chunk) => {
-          await Bun.write(Bun.stdout, chunk);
-        },
+        stdoutWriter(controller.signal),
       );
     }
   } finally {
