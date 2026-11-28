@@ -1,5 +1,5 @@
 import { posix } from "node:path";
-import type { DockerClient } from "../adapters/interfaces";
+import { type DockerClient, DockerError } from "../adapters/interfaces";
 import type { App, Store } from "../store/interface";
 import { productionBranch } from "./previews";
 import { appName } from "./validation";
@@ -75,7 +75,7 @@ export async function removeAppVolume(
   try {
     await docker.removeVolume(name);
   } catch (error) {
-    if (error instanceof Error && error.message.includes(": 409 "))
+    if (error instanceof DockerError && error.status === 409)
       throw new Error(`Stop containers using ${name}, then retry`, {
         cause: error,
       });

@@ -2,6 +2,7 @@ import { expect, spyOn, test } from "bun:test";
 import { FakeCaddy } from "../../src/adapters/fakes/caddy";
 import { FakeDocker } from "../../src/adapters/fakes/docker";
 import { FakeStore } from "../../src/adapters/fakes/store";
+import { DockerError } from "../../src/adapters/interfaces";
 import { reserveRelease } from "../../src/core/build";
 import { cutover } from "../../src/core/cutover";
 import { prune } from "../../src/core/retention";
@@ -89,8 +90,11 @@ for (const missing of [false, true]) {
     docker.removeImage = async (image) => {
       calls++;
       if (missing || calls > 1)
-        throw new Error(
-          `Docker DELETE /images/${encodeURIComponent(image)}: 404 missing`,
+        throw new DockerError(
+          "DELETE",
+          `/images/${encodeURIComponent(image)}`,
+          404,
+          "missing",
         );
     };
     const warnings: string[] = [];
@@ -120,7 +124,12 @@ test("retention does not swallow a 404 mentioned inside a different Docker error
   const message =
     "Docker DELETE /images/hoist%2Fhello%3Atag: 500 upstream: 404 missing";
   docker.removeImage = async () => {
-    throw new Error(message);
+    throw new DockerError(
+      "DELETE",
+      "/images/hoist%2Fhello%3Atag",
+      500,
+      "upstream: 404 missing",
+    );
   };
   const lines: string[] = [],
     stderr = spyOn(console, "error").mockImplementation(() => {});
@@ -138,4 +147,51 @@ test("retention does not swallow a 404 mentioned inside a different Docker error
   } finally {
     stderr.mockRestore();
   }
+});
+
+test("retention treats a fake 404 removal as gone and a 500 as a failure", async () => {
+  const store = new FakeStore(),
+    docker = new FakeDocker();
+  const app = store.createApp("hello", "hello.test", "/");
+  store.setRetention(app.id, 1);
+  const gone = reserveRelease(store, app, "main", "a".repeat(40));
+  gone.status = "stopped";
+  const live = reserveRelease(store, app, "main", "b".repeat(40));
+  live.status = "live";
+  const lines: string[] = [];
+  await prune(
+    store,
+    docker,
+    app,
+    async () => {},
+    async (line) => {
+      lines.push(line);
+    },
+  );
+  expect(lines).toEqual([]);
+  expect(gone.pruned_at).toBeTruthy();
+
+  const broken = reserveRelease(store, app, "main", "c".repeat(40));
+  broken.status = "stopped";
+  const after = reserveRelease(store, app, "main", "d".repeat(40));
+  after.status = "live";
+  live.status = "stopped";
+  docker.removeImage = async () => {
+    throw new DockerError("DELETE", "/images/x", 500, "boom");
+  };
+  const stderr = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    await prune(
+      store,
+      docker,
+      app,
+      async () => {},
+      async (line) => {
+        lines.push(line);
+      },
+    );
+  } finally {
+    stderr.mockRestore();
+  }
+  expect(lines.some((line) => line.includes("500 boom"))).toBe(true);
 });

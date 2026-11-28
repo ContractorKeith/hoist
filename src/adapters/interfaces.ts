@@ -1,3 +1,15 @@
+export class DockerError extends Error {
+  constructor(
+    readonly method: string,
+    readonly path: string,
+    readonly status: number,
+    body: string,
+  ) {
+    super(`Docker ${method} ${path}: ${status} ${body}`);
+    this.name = "DockerError";
+  }
+}
+
 export type Labels = Record<string, string>;
 export type LogStream = ReadableStream<Uint8Array>;
 

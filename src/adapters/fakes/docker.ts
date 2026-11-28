@@ -6,6 +6,7 @@ import type {
   Labels,
   LogStream,
 } from "../interfaces";
+import { DockerError } from "../interfaces";
 
 export class FakeDocker implements DockerClient {
   readonly calls: { method: string; args: unknown[] }[] = [];
@@ -122,6 +123,12 @@ export class FakeDocker implements DockerClient {
   }
   async removeImage(image: string): Promise<void> {
     this.record("removeImage", image);
-    this.images.delete(image);
+    if (!this.images.delete(image))
+      throw new DockerError(
+        "DELETE",
+        `/images/${encodeURIComponent(image)}`,
+        404,
+        "no such image",
+      );
   }
 }

@@ -1,12 +1,13 @@
 import { stat } from "node:fs/promises";
 import { volumeName, volumePath } from "../core/volumes";
-import type {
-  BuildImage,
-  Container,
-  ContainerSpec,
-  DockerClient,
-  Labels,
-  LogStream,
+import {
+  type BuildImage,
+  type Container,
+  type ContainerSpec,
+  type DockerClient,
+  DockerError,
+  type Labels,
+  type LogStream,
 } from "./interfaces";
 import * as validate from "./validation";
 
@@ -39,8 +40,11 @@ export class Docker implements DockerClient {
       );
     }
     if (!response.ok && response.status !== 304)
-      throw new Error(
-        `Docker ${init.method ?? "GET"} ${path}: ${response.status} ${await response.text()}`,
+      throw new DockerError(
+        init.method ?? "GET",
+        path,
+        response.status,
+        await response.text(),
       );
     return response;
   }
@@ -195,8 +199,7 @@ export class Docker implements DockerClient {
     try {
       response = await this.request(`/containers/${id}/json`);
     } catch (error) {
-      if (error instanceof Error && error.message.includes(": 404 "))
-        return null;
+      if (error instanceof DockerError && error.status === 404) return null;
       throw error;
     }
     const row = (await response.json()) as {
