@@ -1,4 +1,8 @@
-import type { CaddyAdmin, CaddyConfig } from "./interfaces";
+import {
+  type CaddyAdmin,
+  type CaddyConfig,
+  CaddyUnreachableError,
+} from "./interfaces";
 import * as validate from "./validation";
 
 export class Caddy implements CaddyAdmin {
@@ -23,10 +27,7 @@ export class Caddy implements CaddyAdmin {
         headers: { "Content-Type": "application/json", ...init.headers },
       });
     } catch (error) {
-      throw new Error(
-        `Caddy admin API not reachable at ${this.base}; is \`hoist serve\` running?`,
-        { cause: error },
-      );
+      throw new CaddyUnreachableError(this.base, { cause: error });
     }
     if (!response.ok && !(allowConflict && response.status === 412))
       throw new Error(

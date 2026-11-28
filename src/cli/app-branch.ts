@@ -1,10 +1,11 @@
 import { SqliteAppLocks } from "../adapters/app-lock";
 import { Caddy } from "../adapters/caddy";
 import { Docker } from "../adapters/docker";
-import type {
-  AppLocks,
-  CaddyAdmin,
-  DockerClient,
+import {
+  type AppLocks,
+  type CaddyAdmin,
+  CaddyUnreachableError,
+  type DockerClient,
 } from "../adapters/interfaces";
 import { knownApp } from "../core/apps";
 import { ownsContainer } from "../core/cutover";
@@ -71,11 +72,7 @@ export async function setAppBranch(
         ]))
           if (!routes.has(host)) await caddy.removeRoute(host);
       } catch (error) {
-        if (
-          !(error instanceof Error) ||
-          !error.message.includes("Caddy admin API not reachable")
-        )
-          throw error;
+        if (!(error instanceof CaddyUnreachableError)) throw error;
         warn(
           "Caddy not reachable; routes are rebuilt from the store when hoist serve starts",
         );

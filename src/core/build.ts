@@ -121,7 +121,7 @@ export function markFailed(store: Store, release: Release): void {
   }
 }
 
-function warn(context: string, error: unknown): void {
+export function warn(context: string, error: unknown): void {
   const detail = error instanceof Error ? error.message : String(error);
   try {
     console.error(`${context}: ${detail}`.replace(/[\r\n]+/g, " "));
@@ -133,9 +133,16 @@ export async function removeReleaseImages(
   app: App,
   release: Release,
 ): Promise<void> {
-  const images = await docker
-    .listImages({ "hoist.app": app.name, "hoist.release": String(release.id) })
-    .catch(() => []);
+  let images: string[];
+  try {
+    images = await docker.listImages({
+      "hoist.app": app.name,
+      "hoist.release": String(release.id),
+    });
+  } catch (error) {
+    warn(`cleanup: could not list images for v${release.number}`, error);
+    return;
+  }
   for (const image of images) {
     try {
       await docker.removeImage(image);
@@ -151,19 +158,28 @@ export async function removeImages(
   labels: Labels,
 ): Promise<void> {
   let previous = Number.POSITIVE_INFINITY;
+  let failure: unknown;
+  const left = (reason: string, images: string[]) =>
+    new Error(
+      `image cleanup ${reason}; images left: ${images.join(", ")}${failure instanceof Error ? `; last error: ${failure.message}` : ""}`,
+      { cause: failure },
+    );
   for (let iteration = 0; iteration < 10; iteration++) {
     const images = await docker.listImages(labels);
     if (!images.length) return;
-    if (images.length >= previous)
-      throw new Error(
-        `image cleanup did not shrink; images left: ${images.join(", ")}`,
-      );
+    if (images.length >= previous) throw left("did not shrink", images);
     previous = images.length;
-    for (const image of images) await docker.removeImage(image).catch(() => {});
+    for (const image of images) {
+      try {
+        await docker.removeImage(image);
+      } catch (error) {
+        const retryable =
+          error instanceof DockerError &&
+          (error.status === 404 || error.status === 409);
+        if (!retryable) failure = error;
+      }
+    }
   }
   const images = await docker.listImages(labels);
-  if (images.length)
-    throw new Error(
-      `image cleanup exceeded 10 iterations; images left: ${images.join(", ")}`,
-    );
+  if (images.length) throw left("exceeded 10 iterations", images);
 }

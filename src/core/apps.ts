@@ -1,4 +1,8 @@
-import type { CaddyAdmin, DockerClient } from "../adapters/interfaces";
+import {
+  type CaddyAdmin,
+  CaddyUnreachableError,
+  type DockerClient,
+} from "../adapters/interfaces";
 import type { App, Store } from "../store/interface";
 import { removeImages } from "./build";
 import { ownsContainer } from "./cutover";
@@ -103,11 +107,7 @@ export async function destroyApp(
   try {
     for (const host of hosts) await caddy.removeRoute(host);
   } catch (error) {
-    if (
-      !(error instanceof Error) ||
-      !error.message.includes("Caddy admin API not reachable")
-    )
-      throw error;
+    if (!(error instanceof CaddyUnreachableError)) throw error;
     warn(
       "Caddy not reachable; routes are rebuilt from the store when hoist serve starts",
     );

@@ -3,6 +3,7 @@ import { Caddy } from "../../src/adapters/caddy";
 import { FakeCaddy } from "../../src/adapters/fakes/caddy";
 import { FakeDocker } from "../../src/adapters/fakes/docker";
 import { FakeStore } from "../../src/adapters/fakes/store";
+import { CaddyUnreachableError } from "../../src/adapters/interfaces";
 import { destroyApp } from "../../src/core/apps";
 import { reserveRelease } from "../../src/core/build";
 
@@ -50,7 +51,7 @@ test("destroy succeeds with Caddy down after deleting local resources", async ()
   const app = store.createApp("hello", "hello.test", "/");
   caddy.removeRoute = async () => {
     expect(store.apps()).toEqual([]);
-    throw new Error("Caddy admin API not reachable at http://127.0.0.1:2019");
+    throw new CaddyUnreachableError("http://127.0.0.1:2019");
   };
   await destroyApp(store, docker, app, async () => {}, caddy);
   expect(store.apps()).toEqual([]);
