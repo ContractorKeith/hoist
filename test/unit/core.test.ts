@@ -8,11 +8,20 @@ import { nextReleaseNumber } from "../../src/core/releases";
 test("next release number reads only the requested app and branch through the store seam", () => {
   const store = new FakeStore();
   expect(nextReleaseNumber(store, 1, "main")).toBe(1);
-  store.releasesSeed.push(
-    { appId: 1, branch: "main", number: 3 },
-    { appId: 1, branch: "feature", number: 8 },
-    { appId: 2, branch: "main", number: 9 },
-  );
+  for (const [app_id, branch, number] of [
+    [1, "main", 3],
+    [1, "feature", 8],
+    [2, "main", 9],
+  ] as const)
+    store.insertRelease({
+      app_id,
+      branch,
+      number,
+      git_sha: "a".repeat(40),
+      image: `hoist/app:v${number}`,
+      config_json: "{}",
+      status: "built",
+    });
   expect(nextReleaseNumber(store, 1, "main")).toBe(4);
   expect(nextReleaseNumber(store, 1, "feature")).toBe(9);
   expect(store.calls).toEqual([
