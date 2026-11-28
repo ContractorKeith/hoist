@@ -60,13 +60,20 @@ export function dashboard(
       const action = match[2] ?? "",
         target = String(form.get("target") ?? ""),
         base = `/apps/${app.name}`;
-      if (
-        action === "rollback" &&
-        !(await eligibleReleases(store, docker, app)).some(
-          (row) => `v${row.number}` === target,
-        )
-      )
-        return errorPage("Rollback unavailable", 400, token, base);
+      if (action === "rollback") {
+        const eligible = await eligibleReleases(store, docker, app).catch(
+          () => null,
+        );
+        if (!eligible)
+          return errorPage(
+            "Rollback unavailable: Docker could not be reached",
+            503,
+            token,
+            base,
+          );
+        if (!eligible.some((row) => `v${row.number}` === target))
+          return errorPage("Rollback unavailable", 400, token, base);
+      }
       if (form.get("confirmed") !== "yes")
         return html(confirmation(base, action, target, token));
       if (!actions.start(app.name, hashToken(token), action, target))
@@ -121,7 +128,7 @@ export function dashboard(
         store,
         app,
         db.configKeys(app.id),
-        await eligibleReleases(store, docker, app),
+        await eligibleReleases(store, docker, app).catch(() => null),
         token,
       ),
     );

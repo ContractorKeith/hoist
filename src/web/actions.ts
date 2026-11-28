@@ -1,4 +1,4 @@
-import type { DockerClient } from "../adapters/interfaces";
+import { type DockerClient, DockerError } from "../adapters/interfaces";
 import type { App, Release, Store } from "../store/interface";
 
 export async function eligibleReleases(
@@ -16,7 +16,9 @@ export async function eligibleReleases(
     try {
       await docker.imagePorts(row.image);
       eligible.push(row);
-    } catch {}
+    } catch (error) {
+      if (!(error instanceof DockerError && error.status === 404)) throw error;
+    }
   }
   return eligible;
 }

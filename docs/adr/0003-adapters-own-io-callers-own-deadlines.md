@@ -1,9 +1,10 @@
 # Adapters own I/O; callers own deadlines
 
-The Docker and Caddy adapters speak HTTP and nothing else. They hold no timeouts: a build or a
-follow stream runs until it ends, the caller aborts its `AbortSignal`, or the consumer cancels
-the stream. Chosen because the right deadline differs per caller (a push, a dashboard SSE
-viewer, `hoist logs -f`) and an adapter default would be wrong for most of them.
+The Docker and Caddy adapters speak HTTP and nothing else. One-shot requests carry a fixed 30 s
+timeout. Streams (a build, a followed log) have none: they run until they end, the caller aborts
+its `AbortSignal`, or the consumer cancels the stream. Chosen because the right deadline for a
+stream differs per caller (a push, a dashboard SSE viewer, `hoist logs -f`) and an adapter
+default would be wrong for most of them.
 
 What follows from it:
 
@@ -15,6 +16,10 @@ What follows from it:
   closes it on cancel or abort. SSE viewers abort Docker immediately on cancellation, even
   while the stream is idle; saved-log reads race both reads and writes so a blocked consumer
   cannot prevent cancellation.
+- `hoist logs` writes through a Bun `FileSink` that is unreffed when the command's signal
+  aborts. A blocked native `Bun.write` to a stalled pipe keeps the process alive after cleanup,
+  and neither `process.stdout.destroy()` nor `end()` releases it, so the entry point has no
+  forced `process.exit` and sets `process.exitCode` for every code.
 - Containers run with `Tty: true`, so the log stream is plain bytes rather than multiplexed
   frames. Followed logs reattach when recovery replaces a container; a new release ends the
   session.
@@ -27,4 +32,4 @@ What follows from it:
   not `docker`.
 
 Where: `src/adapters/interfaces.ts`, `src/adapters/docker.ts`, `src/adapters/caddy.ts`,
-`src/core/build-logs.ts`, `src/core/logs.ts`, `src/cli/logs.ts`, `src/web/sse.ts`, `install.sh`.
+`src/core/build-logs.ts`, `src/core/logs.ts`, `src/cli/logs.ts`, `src/cli/stdout.ts`, `src/web/sse.ts`, `install.sh`.

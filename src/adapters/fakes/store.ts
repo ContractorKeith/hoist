@@ -7,6 +7,7 @@ import type {
   Release,
   Store,
 } from "../../store/interface";
+import { ReleaseGoneError } from "../../store/interface";
 
 export class FakeStore implements Store {
   private key = crypto.subtle.generateKey(
@@ -233,7 +234,9 @@ export class FakeStore implements Store {
   failRelease(id: number): void {
     const row = this.rows.find((r) => r.id === id);
     if (!row || row.status === "live" || row.status === "stopped")
-      throw new Error(`release ${id} no longer exists or status changed`);
+      throw new ReleaseGoneError(
+        `release ${id} no longer exists or status changed`,
+      );
     row.status = "failed";
   }
 }

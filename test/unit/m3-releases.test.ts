@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { FakeDocker } from "../../src/adapters/fakes/docker";
 import { FakeStore } from "../../src/adapters/fakes/store";
+import { DockerError } from "../../src/adapters/interfaces";
 import { appsSet } from "../../src/cli/apps";
 import { reserveRelease } from "../../src/core/build";
 import { prune, retentionSelection } from "../../src/core/retention";
@@ -137,7 +138,12 @@ test("rollback uses image existence, allows shared pruned tags twice, and refuse
   docker.images.set(two.image, {});
   docker.imagePorts = async (image) => {
     if (!docker.images.has(image))
-      throw new Error(`Docker GET /images/${image}/json: 404 missing image`);
+      throw new DockerError(
+        "GET",
+        `/images/${image}/json`,
+        404,
+        "missing image",
+      );
     return [8080];
   };
   const first = await copyRelease(store, docker, app, false, "v2");
@@ -161,9 +167,28 @@ test("rollback uses image existence, allows shared pruned tags twice, and refuse
   );
   expect(store.rows.length).toBe(before);
   docker.imagePorts = async () => {
-    throw new Error("Docker GET /images/tag/json: 500 unavailable");
+    throw new DockerError("GET", "/images/tag/json", 500, "unavailable");
   };
   await expect(copyRelease(store, docker, app, false, "v2")).rejects.toThrow(
     "500 unavailable",
+  );
+});
+
+test("rollback listing surfaces Docker failures but skips missing images", async () => {
+  const { eligibleReleases } = await import("../../src/web/actions");
+  const { store, app, release, docker } = fixture();
+  const old = release();
+  old.status = "stopped";
+  const live = release();
+  live.status = "live";
+  docker.imagePorts = async () => {
+    throw new DockerError("GET", "/images/x/json", 404, "missing");
+  };
+  expect(await eligibleReleases(store, docker, app)).toEqual([]);
+  docker.imagePorts = async () => {
+    throw new Error("cannot reach Docker at /var/run/docker.sock");
+  };
+  await expect(eligibleReleases(store, docker, app)).rejects.toThrow(
+    "cannot reach Docker",
   );
 });

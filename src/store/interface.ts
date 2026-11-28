@@ -1,3 +1,10 @@
+export class ReleaseGoneError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ReleaseGoneError";
+  }
+}
+
 export interface LockRow {
   name: string;
   owner_pid: number;

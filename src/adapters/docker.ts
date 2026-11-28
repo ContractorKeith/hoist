@@ -1,12 +1,14 @@
 import { stat } from "node:fs/promises";
 import { volumeName, volumePath } from "../core/volumes";
-import type {
-  BuildImage,
-  Container,
-  ContainerSpec,
-  DockerClient,
-  Labels,
-  LogStream,
+import {
+  type BuildImage,
+  type Container,
+  type ContainerSpec,
+  type DockerClient,
+  DockerError,
+  type ImageTags,
+  type Labels,
+  type LogStream,
 } from "./interfaces";
 import * as validate from "./validation";
 
@@ -33,14 +35,22 @@ export class Docker implements DockerClient {
         unix: this.socket,
       });
     } catch (error) {
+      if (
+        error instanceof Error &&
+        (error.name === "TimeoutError" || error.name === "AbortError")
+      )
+        throw error;
       throw new Error(
         `cannot reach Docker at ${this.socket}: ${error instanceof Error ? error.message : String(error)}; is this user in the docker group?`,
         { cause: error },
       );
     }
     if (!response.ok && response.status !== 304)
-      throw new Error(
-        `Docker ${init.method ?? "GET"} ${path}: ${response.status} ${await response.text()}`,
+      throw new DockerError(
+        init.method ?? "GET",
+        path,
+        response.status,
+        await response.text(),
       );
     return response;
   }
@@ -73,8 +83,8 @@ export class Docker implements DockerClient {
       method: "DELETE",
     });
   }
-  async ping(): Promise<void> {
-    await this.request("/_ping");
+  async ping(signal?: AbortSignal): Promise<void> {
+    await this.request("/_ping", signal ? { signal } : {});
   }
 
   async buildImage(input: BuildImage, signal: AbortSignal): Promise<LogStream> {
@@ -195,8 +205,7 @@ export class Docker implements DockerClient {
     try {
       response = await this.request(`/containers/${id}/json`);
     } catch (error) {
-      if (error instanceof Error && error.message.includes(": 404 "))
-        return null;
+      if (error instanceof DockerError && error.status === 404) return null;
       throw error;
     }
     const row = (await response.json()) as {
@@ -334,7 +343,10 @@ export class Docker implements DockerClient {
     return response.body;
   }
 
-  async listContainers(labels: Labels): Promise<Container[]> {
+  async listContainers(
+    labels: Labels,
+    signal?: AbortSignal,
+  ): Promise<Container[]> {
     validate.labels(labels);
     const filters = new URLSearchParams({
       all: "true",
@@ -343,7 +355,10 @@ export class Docker implements DockerClient {
       }),
     });
     const rows = (await (
-      await this.request(`/containers/json?${filters}`)
+      await this.request(
+        `/containers/json?${filters}`,
+        signal ? { signal } : {},
+      )
     ).json()) as {
       Id: string;
       Image: string;
@@ -357,7 +372,7 @@ export class Docker implements DockerClient {
       labels: row.Labels,
     }));
   }
-  async listImages(labels: Labels): Promise<string[]> {
+  async listImages(labels: Labels, signal?: AbortSignal): Promise<string[]> {
     validate.labels(labels);
     const filters = new URLSearchParams({
       all: "true",
@@ -366,9 +381,27 @@ export class Docker implements DockerClient {
       }),
     });
     const rows = (await (
-      await this.request(`/images/json?${filters}`)
+      await this.request(`/images/json?${filters}`, signal ? { signal } : {})
     ).json()) as { Id: string }[];
     return rows.map((row) => row.Id);
+  }
+  async listImageTags(
+    filter: { label?: string; reference?: string },
+    signal?: AbortSignal,
+  ): Promise<ImageTags[]> {
+    if (filter.label) validate.labels({ [filter.label]: "" });
+    if (filter.reference)
+      validate.imageName(filter.reference.replaceAll("*", "x"));
+    const filters = new URLSearchParams({
+      filters: JSON.stringify({
+        ...(filter.label && { label: [filter.label] }),
+        ...(filter.reference && { reference: [filter.reference] }),
+      }),
+    });
+    const rows = (await (
+      await this.request(`/images/json?${filters}`, signal ? { signal } : {})
+    ).json()) as { Id: string; RepoTags?: string[] }[];
+    return rows.map((row) => ({ id: row.Id, tags: row.RepoTags ?? [] }));
   }
   async removeImage(image: string): Promise<void> {
     validate.imageName(image);

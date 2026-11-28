@@ -139,3 +139,26 @@ test("failed actions show a safe error sentence and never reflect the thrown val
     await h.close();
   }
 });
+
+test("the app page still renders when Docker is unreachable", async () => {
+  const h = await setup();
+  try {
+    const app = h.store.createApp("hello", "hello.test", "/");
+    const live = reserveRelease(h.store, app, "main", "a".repeat(40));
+    h.store.completeRelease(live.id);
+    h.store.setReleaseState(live.id, "live", "c".repeat(64));
+    const old = reserveRelease(h.store, app, "main", "b".repeat(40));
+    h.store.completeRelease(old.id);
+    h.docker.imagePorts = async () => {
+      throw new Error("cannot reach Docker at /var/run/docker.sock");
+    };
+    const cookie = `__Host-hoist_session=${createSession(h.db)}`;
+    const response = await h.handle(request("/apps/hello", cookie));
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain(
+      "Rollback choices are unavailable: Docker could not be reached.",
+    );
+  } finally {
+    await h.close();
+  }
+});

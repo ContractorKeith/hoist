@@ -1,3 +1,15 @@
+export class DockerError extends Error {
+  constructor(
+    readonly method: string,
+    readonly path: string,
+    readonly status: number,
+    body: string,
+  ) {
+    super(`Docker ${method} ${path}: ${status} ${body}`);
+    this.name = "DockerError";
+  }
+}
+
 export type Labels = Record<string, string>;
 export type LogStream = ReadableStream<Uint8Array>;
 
@@ -27,11 +39,15 @@ export interface Volume {
   name: string;
   labels: Labels;
 }
+export interface ImageTags {
+  id: string;
+  tags: string[];
+}
 export interface DockerClient {
   listVolumes(labels?: string[]): Promise<Volume[]>;
   createVolume(name: string, labels: Labels): Promise<void>;
   removeVolume(name: string): Promise<void>;
-  ping(): Promise<void>;
+  ping(signal?: AbortSignal): Promise<void>;
   imagePorts(image: string): Promise<number[]>;
   inspectContainer(
     id: string,
@@ -53,8 +69,12 @@ export interface DockerClient {
     signal?: AbortSignal,
     tail?: number,
   ): Promise<LogStream>;
-  listContainers(labels: Labels): Promise<Container[]>;
-  listImages(labels: Labels): Promise<string[]>;
+  listContainers(labels: Labels, signal?: AbortSignal): Promise<Container[]>;
+  listImages(labels: Labels, signal?: AbortSignal): Promise<string[]>;
+  listImageTags(
+    filter: { label?: string; reference?: string },
+    signal?: AbortSignal,
+  ): Promise<ImageTags[]>;
   removeImage(image: string): Promise<void>;
 }
 

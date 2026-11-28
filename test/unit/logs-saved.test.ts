@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { savedLogs } from "../../src/cli/logs";
+import { stdoutWriter } from "../../src/cli/stdout";
 import { releaseLogPath } from "../../src/core/logs";
 import { SqliteStore } from "../../src/store/sqlite";
 
@@ -83,3 +84,18 @@ for (const [signal, code] of [
     }
   });
 }
+
+test("stdout writer flushes each chunk and unrefs the sink on abort", async () => {
+  const calls: string[] = [];
+  const sink = {
+    write: (chunk: Uint8Array) => calls.push(`write ${chunk.length}`),
+    flush: async () => calls.push("flush"),
+    unref: () => calls.push("unref"),
+  };
+  const controller = new AbortController();
+  const write = stdoutWriter(controller.signal, sink);
+  await write(new Uint8Array(3));
+  expect(calls).toEqual(["write 3", "flush"]);
+  controller.abort(130);
+  expect(calls.at(-1)).toBe("unref");
+});

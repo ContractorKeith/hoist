@@ -2,7 +2,14 @@ import { Database } from "bun:sqlite";
 import { join } from "node:path";
 import { keyfile, verifyKeyfile } from "../adapters/keyfile";
 import { privatePath } from "../data";
-import type { App, NewRelease, Preview, Release, Store } from "./interface";
+import {
+  type App,
+  type NewRelease,
+  type Preview,
+  type Release,
+  ReleaseGoneError,
+  type Store,
+} from "./interface";
 import { LockStore } from "./locks";
 import { migrations, schemaVersion } from "./migrations";
 
@@ -268,7 +275,8 @@ export class SqliteStore extends LockStore implements Store {
       "UPDATE releases SET status = 'failed' WHERE id = ? AND status NOT IN ('live', 'stopped')",
       [id],
     );
-    if (!result.changes) throw new Error(`release ${id} no longer exists`);
+    if (!result.changes)
+      throw new ReleaseGoneError(`release ${id} no longer exists`);
   }
 
   setReleaseState(

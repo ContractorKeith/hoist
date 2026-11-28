@@ -1,4 +1,4 @@
-import type { DockerClient } from "../adapters/interfaces";
+import { type DockerClient, DockerError } from "../adapters/interfaces";
 import type { App, Release, Store } from "../store/interface";
 import { branchSlug } from "./validation";
 
@@ -75,12 +75,7 @@ export async function prune(
           try {
             await docker.removeImage(row.image);
           } catch (error) {
-            if (
-              !(
-                error instanceof Error &&
-                /^Docker DELETE \/images\/[^:]*: 404\b/.test(error.message)
-              )
-            )
+            if (!(error instanceof DockerError && error.status === 404))
               failure = { path: row.image, error };
           }
         }
