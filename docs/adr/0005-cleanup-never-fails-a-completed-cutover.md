@@ -17,6 +17,10 @@ What follows from it:
   for a vanished release row. Other image-cleanup and `failRelease` errors are logged to stderr and
   cleanup continues, so the push still reports the original build error; a row left `building`
   is repaired by reconcile when serve next starts.
+- Swallow-all `.catch` handlers are gone from core cleanup: listing failures and a failed candidate
+  stop are logged; `removeImages` ignores only `DockerError` 404 and 409 (a dependent image the loop
+  retries) and rethrows the rest to its callers; Caddy's unreachable state is a typed
+  `CaddyUnreachableError`, never matched by message text.
 - The dashboard app page renders without rollback choices when Docker cannot be reached; a
   rollback request then answers 503 instead of failing the whole page.
 - A preview sweep failure never skips supervised-child cleanup on shutdown.

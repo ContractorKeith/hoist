@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { CaddyUnreachableError } from "../../src/adapters/interfaces";
 import { appsSet } from "../../src/cli/apps";
 import { parseCli } from "../../src/cli/index";
 import { runPreviews } from "../../src/cli/previews";
@@ -88,7 +89,7 @@ test("apps:set warns for unreachable Caddy even without releases and rejects col
   const warnings: string[] = [];
   try {
     h.caddy.removeRoute = async () => {
-      throw new Error("Caddy admin API not reachable");
+      throw new CaddyUnreachableError("http://127.0.0.1:2019");
     };
     const context = {
       ...h,

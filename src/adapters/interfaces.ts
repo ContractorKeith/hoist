@@ -80,6 +80,16 @@ export interface DockerClient {
 
 export type CaddyConfig = Record<string, unknown>;
 
+export class CaddyUnreachableError extends Error {
+  constructor(base: string, options?: ErrorOptions) {
+    super(
+      `Caddy admin API not reachable at ${base}; is \`hoist serve\` running?`,
+      options,
+    );
+    this.name = "CaddyUnreachableError";
+  }
+}
+
 export interface CaddyAdmin {
   loadConfig(config: CaddyConfig): Promise<void>;
   upsertRoute(host: string, upstream: string): Promise<void>;

@@ -1,5 +1,11 @@
-import type { CaddyAdmin, DockerClient, Labels } from "../adapters/interfaces";
+import {
+  type CaddyAdmin,
+  type DockerClient,
+  DockerError,
+  type Labels,
+} from "../adapters/interfaces";
 import type { App, Release, Store } from "../store/interface";
+import { warn } from "./build";
 import { assertAppHost } from "./caddy-config";
 import { releaseHost } from "./previews";
 import { decryptConfig, validateConfigKey } from "./secrets";
@@ -74,7 +80,14 @@ async function startHealthy(
     return id;
   } catch (error) {
     if (id) {
-      await docker.stopContainer(id).catch(() => {});
+      try {
+        await docker.stopContainer(id);
+      } catch (stopError) {
+        const settled =
+          stopError instanceof DockerError &&
+          (stopError.status === 404 || stopError.status === 304);
+        if (!settled) warn(`cleanup: could not stop ${id}`, stopError);
+      }
       try {
         await docker.removeContainer(id);
       } catch (cleanup) {

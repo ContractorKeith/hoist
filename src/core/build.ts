@@ -121,7 +121,7 @@ export function markFailed(store: Store, release: Release): void {
   }
 }
 
-function warn(context: string, error: unknown): void {
+export function warn(context: string, error: unknown): void {
   const detail = error instanceof Error ? error.message : String(error);
   try {
     console.error(`${context}: ${detail}`.replace(/[\r\n]+/g, " "));
@@ -133,9 +133,16 @@ export async function removeReleaseImages(
   app: App,
   release: Release,
 ): Promise<void> {
-  const images = await docker
-    .listImages({ "hoist.app": app.name, "hoist.release": String(release.id) })
-    .catch(() => []);
+  let images: string[];
+  try {
+    images = await docker.listImages({
+      "hoist.app": app.name,
+      "hoist.release": String(release.id),
+    });
+  } catch (error) {
+    warn(`cleanup: could not list images for v${release.number}`, error);
+    return;
+  }
   for (const image of images) {
     try {
       await docker.removeImage(image);
@@ -159,7 +166,16 @@ export async function removeImages(
         `image cleanup did not shrink; images left: ${images.join(", ")}`,
       );
     previous = images.length;
-    for (const image of images) await docker.removeImage(image).catch(() => {});
+    for (const image of images) {
+      try {
+        await docker.removeImage(image);
+      } catch (error) {
+        const retryable =
+          error instanceof DockerError &&
+          (error.status === 404 || error.status === 409);
+        if (!retryable) throw error;
+      }
+    }
   }
   const images = await docker.listImages(labels);
   if (images.length)
