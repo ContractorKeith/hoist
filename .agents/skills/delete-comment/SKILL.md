@@ -7,8 +7,8 @@ description: "Sweep hoist for code comments, classify each one, delete it, move 
 
 hoist carries no code comments. `bun run lint` runs `scripts/comments.ts`, a ratchet over
 `scripts/comment-baseline.json`: a file may not gain comments, and a removed comment must lower
-the baseline. Directives are exempt: `biome-ignore`, `@ts-`, `/// <reference`, `#!`,
-`# shellcheck`, and `# BEGIN/END` generated-block markers.
+the baseline. Directives are exempt: `biome-ignore`, `@ts-expect-error`/`ignore`/`check`, `/// <reference`, a line-1 `#!`,
+`# shellcheck`, and `# BEGIN/END X` / `<!-- BEGIN/END X -->` generated-block markers.
 
 ## 1. Inventory
 

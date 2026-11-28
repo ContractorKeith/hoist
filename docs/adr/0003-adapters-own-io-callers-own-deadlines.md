@@ -1,9 +1,10 @@
 # Adapters own I/O; callers own deadlines
 
-The Docker and Caddy adapters speak HTTP and nothing else. They hold no timeouts: a build or a
-follow stream runs until it ends, the caller aborts its `AbortSignal`, or the consumer cancels
-the stream. Chosen because the right deadline differs per caller (a push, a dashboard SSE
-viewer, `hoist logs -f`) and an adapter default would be wrong for most of them.
+The Docker and Caddy adapters speak HTTP and nothing else. One-shot requests carry a fixed 30 s
+timeout. Streams (a build, a followed log) have none: they run until they end, the caller aborts
+its `AbortSignal`, or the consumer cancels the stream. Chosen because the right deadline for a
+stream differs per caller (a push, a dashboard SSE viewer, `hoist logs -f`) and an adapter
+default would be wrong for most of them.
 
 What follows from it:
 

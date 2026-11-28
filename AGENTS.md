@@ -103,8 +103,10 @@ Bare `bun test` skips the e2e scenario; `bun run test:e2e` enables it with `HOIS
 - Dashboard is read-mostly: rollback and restart are its only actions. Everything else is CLI.
 - No code comments. `scripts/comments.ts` (in `bun run lint`) fails when a file gains a comment
   over `scripts/comment-baseline.json`, and when one is removed without lowering the baseline.
-  Directives (`biome-ignore`, `@ts-`, `shellcheck`, `#!`, `# BEGIN/END` generated markers) are
-  exempt. Record decisions as ADRs; use the `delete-comment` skill to sweep.
+  It scans JS/TS, CSS, HTML and `#` comments (whole-line and trailing) in shell, YAML,
+  Dockerfiles and units. Directives (`biome-ignore`, `@ts-expect-error`/`ignore`/`check`,
+  `/// <reference`, `# shellcheck`, a line-1 shebang, `# BEGIN/END X` and `<!-- BEGIN/END X -->`
+  generated markers) are exempt. Record decisions as ADRs; use the `delete-comment` skill to sweep.
 - Tooling is Bun, `tsc --noEmit`, Biome. No ESLint, Prettier, Vitest, or ORM.
 - One milestone = one issue = one branch = one PR = one T3 thread in its own worktree. M0 lands
   alone; M3–M5 may run in parallel after M2; M6 after them; M7 last.
