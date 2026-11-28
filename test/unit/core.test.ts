@@ -3,32 +3,24 @@ import { FakeCaddy } from "../../src/adapters/fakes/caddy";
 import { FakeDocker } from "../../src/adapters/fakes/docker";
 import { FakeStore } from "../../src/adapters/fakes/store";
 import type { CaddyAdmin, DockerClient } from "../../src/adapters/interfaces";
-import { nextReleaseNumber } from "../../src/core/releases";
 
-test("next release number reads only the requested app and branch through the store seam", () => {
+test("fake store reserves consecutive release numbers per app and branch", () => {
   const store = new FakeStore();
-  expect(nextReleaseNumber(store, 1, "main")).toBe(1);
-  for (const [app_id, branch, number] of [
-    [1, "main", 3],
-    [1, "feature", 8],
-    [2, "main", 9],
-  ] as const)
-    store.insertRelease({
-      app_id,
-      branch,
-      number,
+  const reserve = (appId: number, branch: string) =>
+    store.insertNextRelease(appId, branch, (number) => ({
       git_sha: "a".repeat(40),
       image: `hoist/app:v${number}`,
       config_json: "{}",
-      status: "built",
-    });
-  expect(nextReleaseNumber(store, 1, "main")).toBe(4);
-  expect(nextReleaseNumber(store, 1, "feature")).toBe(9);
-  expect(store.calls).toEqual([
-    { appId: 1, branch: "main" },
-    { appId: 1, branch: "main" },
-    { appId: 1, branch: "feature" },
-  ]);
+      status: "building",
+    }));
+  expect(reserve(1, "main").number).toBe(1);
+  expect(reserve(1, "main").number).toBe(2);
+  expect(reserve(1, "feature").number).toBe(1);
+  expect(reserve(2, "main").number).toBe(1);
+  expect(reserve(1, "main")).toMatchObject({
+    number: 3,
+    image: "hoist/app:v3",
+  });
 });
 
 test("in-memory adapters implement the typed seams and record calls", async () => {

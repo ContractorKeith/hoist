@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { join } from "node:path";
 import { keyfile, verifyKeyfile } from "../adapters/keyfile";
 import { privatePath } from "../data";
-import type { App, Preview, Release, Store } from "./interface";
+import type { App, NewRelease, Preview, Release, Store } from "./interface";
 import { LockStore } from "./locks";
 import { migrations, schemaVersion } from "./migrations";
 
@@ -239,6 +239,21 @@ export class SqliteStore extends LockStore implements Store {
       );
     if (!row) throw new Error("Release insert failed");
     return row;
+  }
+  insertNextRelease(
+    appId: number,
+    branch: string,
+    build: (number: number) => NewRelease,
+  ): Release {
+    return this.transaction(() => {
+      const number = this.latestReleaseNumber(appId, branch) + 1;
+      return this.insertRelease({
+        ...build(number),
+        app_id: appId,
+        branch,
+        number,
+      });
+    });
   }
   completeRelease(id: number): void {
     const result = this.db.run(

@@ -1,6 +1,5 @@
 import type { DockerClient } from "../adapters/interfaces";
 import type { App, Release, Store } from "../store/interface";
-import { nextReleaseNumber } from "./releases";
 
 export function rollbackTarget(
   rows: Release[],
@@ -55,17 +54,12 @@ export async function copyRelease(
       );
     throw error;
   }
-  return store.transaction(() =>
-    store.insertRelease({
-      app_id: app.id,
-      branch,
-      number: nextReleaseNumber(store, app.id, branch),
-      git_sha: source.git_sha,
-      image: source.image,
-      config_json: restart
-        ? JSON.stringify(store.config(app.id))
-        : source.config_json,
-      status: "built",
-    }),
-  );
+  return store.insertNextRelease(app.id, branch, () => ({
+    git_sha: source.git_sha,
+    image: source.image,
+    config_json: restart
+      ? JSON.stringify(store.config(app.id))
+      : source.config_json,
+    status: "built",
+  }));
 }
