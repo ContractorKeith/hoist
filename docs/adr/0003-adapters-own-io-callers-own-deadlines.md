@@ -15,6 +15,10 @@ What follows from it:
   closes it on cancel or abort. SSE viewers abort Docker immediately on cancellation, even
   while the stream is idle; saved-log reads race both reads and writes so a blocked consumer
   cannot prevent cancellation.
+- `hoist logs` writes through a Bun `FileSink` that is unreffed when the command's signal
+  aborts. A blocked native `Bun.write` to a stalled pipe keeps the process alive after cleanup,
+  and neither `process.stdout.destroy()` nor `end()` releases it, so the entry point has no
+  forced `process.exit` and sets `process.exitCode` for every code.
 - Containers run with `Tty: true`, so the log stream is plain bytes rather than multiplexed
   frames. Followed logs reattach when recovery replaces a container; a new release ends the
   session.
@@ -27,4 +31,4 @@ What follows from it:
   not `docker`.
 
 Where: `src/adapters/interfaces.ts`, `src/adapters/docker.ts`, `src/adapters/caddy.ts`,
-`src/core/build-logs.ts`, `src/core/logs.ts`, `src/cli/logs.ts`, `src/web/sse.ts`, `install.sh`.
+`src/core/build-logs.ts`, `src/core/logs.ts`, `src/cli/logs.ts`, `src/cli/stdout.ts`, `src/web/sse.ts`, `install.sh`.
