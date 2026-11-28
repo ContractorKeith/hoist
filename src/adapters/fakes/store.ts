@@ -132,8 +132,6 @@ export class FakeStore implements Store {
   readonly calls: { appId: number; branch: string }[] = [];
   readonly rows: Release[] = [];
   readonly appRows: App[] = [];
-  readonly releasesSeed: { appId: number; branch: string; number: number }[] =
-    [];
   transaction<T>(action: () => T): T {
     const snapshot = structuredClone(this.rows);
     const previews = structuredClone(this.previewRows);
@@ -149,9 +147,6 @@ export class FakeStore implements Store {
     this.calls.push({ appId, branch });
     return Math.max(
       0,
-      ...this.releasesSeed
-        .filter((r) => r.appId === appId && r.branch === branch)
-        .map((r) => r.number),
       ...this.releases(appId)
         .filter((r) => r.branch === branch)
         .map((r) => r.number),
